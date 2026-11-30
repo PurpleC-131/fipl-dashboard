@@ -27,11 +27,10 @@ This is the standalone build of the FIPL Dashboard artifact. It runs in any mode
 ## Files
 
 ```
-fipl-board/
-  index.html            the app: markup, styles and the board logic
-  js/claude-local.js    standalone runtime that supplies db, user,
-                        downloads and assets to the page
-  README.md
+index.html            the app: markup, styles and the board logic
+js/claude-local.js    standalone runtime that supplies db, user,
+                      downloads and assets to the page
+README.md
 ```
 
 `index.html` was written as a Claude artifact and asks its host for a set of capabilities through `window.claude.use(...)`. `js/claude-local.js` provides them locally:
@@ -49,7 +48,6 @@ fipl-board/
 Double-click `index.html`, or serve the folder:
 
 ```bash
-cd fipl-board
 python -m http.server 8000
 # open http://localhost:8000
 ```
@@ -58,11 +56,11 @@ Serving is recommended: browsers treat `file://` pages more strictly, and the QR
 
 ## Deploy it
 
-Any static host works. The folder has no build step.
+Any static host works. The repository has no build step.
 
-- **GitHub Pages:** in the repository, Settings, Pages, choose the branch and set the folder to `/fipl-board`.
-- **Netlify or Vercel:** drag the `fipl-board` folder in, or point the project at it as the publish directory.
-- **Any web server:** copy the folder to the web root.
+- **GitHub Pages:** in the repository, Settings, Pages, deploy from the `main` branch with the folder set to `/ (root)`.
+- **Netlify or Vercel:** drag this folder in, or point the project at it as the publish directory.
+- **Any web server:** copy the files to the web root.
 
 ## Using it
 
