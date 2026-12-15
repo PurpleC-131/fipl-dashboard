@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Fleet overview</p>
+    <h2>Three plants. One live board.</h2>
+    <p class="muted">Afam I, Omoku and Trans Amadi on a single screen. Press <kbd>P</kbd> or the button to load the fleet.</p>
+  </div>
+  <button class="btn"
+          hx-get="/plants"
+          hx-target="#fleet"
+          hx-swap="innerHTML"
+          hx-indicator="#fleet-loading"
+          hx-trigger="click, keyup[key=='p' || key=='P'] from:body">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    Load fleet
+  </button>
+</section>
+
+<div id="fleet-loading" class="loading" aria-hidden="true">
+  <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+</div>
+
+<div id="fleet" aria-live="polite">
+  <div class="empty">
+    <strong>No fleet data loaded</strong>
+    <span>Load the fleet to see capacity, units and gas supply for each plant.</span>
+  </div>
+</div>
+{% endblock %}

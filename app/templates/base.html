@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0a09">
+  <title>{{ title }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23f57c20' d='M13 2 4 14h7l-1 8 9-12h-7z'/></svg>">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      <div>
+        <h1>FIPL <span>DASHBOARD</span></h1>
+        <p>Permit to Work · Plant status · Safety</p>
+      </div>
+    </a>
+    <div class="live">
+      <span class="pulse" aria-hidden="true"></span>
+      <span hx-get="/clock" hx-trigger="load, every 1s">--:--:--</span>
+    </div>
+  </header>
+  <div class="hazard" aria-hidden="true"></div>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer>Prototype by Jigsaw_Purple</footer>
+</body>
+</html>
