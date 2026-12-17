@@ -1,0 +1,42 @@
+﻿<div class="kpis">
+  <div class="kpi"><span class="kpi-label">Installed capacity</span><span class="kpi-value">{{ total }}<small>MW</small></span></div>
+  <div class="kpi" style="--i:1"><span class="kpi-label">Plants</span><span class="kpi-value">{{ plants|length }}</span></div>
+  <div class="kpi" style="--i:2"><span class="kpi-label">Gas turbine units</span><span class="kpi-value">{{ unit_count }}</span></div>
+  <div class="kpi" style="--i:3"><span class="kpi-label">Live output</span><span class="kpi-value kpi-pending">Coming in Phase 6</span></div>
+</div>
+
+<div class="cards">
+  {% for p in plants %}
+  {% set share = p.installed_mw / total * 100 %}
+  <article class="card" style="--i: {{ loop.index0 }}">
+    <header class="card-head">
+      <span class="code">{{ p.code }}</span>
+      <span class="status">Not reported</span>
+    </header>
+
+    <div class="card-body">
+      <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="{{ '%.0f'|format(share) }}% of fleet capacity">
+        <circle class="ring-track" cx="50" cy="50" r="40"/>
+        <circle class="ring-fill" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"
+                style="--dash: {{ '%.1f'|format(share * 2.513) }}"/>
+        <text x="50" y="50" class="ring-mw">{{ p.installed_mw }}</text>
+        <text x="50" y="66" class="ring-unit">MW</text>
+      </svg>
+      <div>
+        <h3>{{ p.name }}</h3>
+        <p class="muted">{{ p.location }}</p>
+        <p class="share">{{ '%.0f'|format(share) }}% of fleet capacity</p>
+      </div>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Technology</dt><dd>{{ p.technology }}</dd></div>
+      <div><dt>Gas supply</dt><dd>{{ p.gas_source }}</dd></div>
+    </dl>
+
+    <ul class="units">
+      {% for u in p.units|sort(attribute='key') %}<li title="{{ u.rated_mw }} MW · {{ u.mode }}">{{ u.key }}</li>{% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</div>
