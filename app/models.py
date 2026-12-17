@@ -1,14 +1,16 @@
-﻿from datetime import datetime
+from datetime import datetime
 from typing import Optional
 
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.timeutil import now
 
-# ---------- Plants and units ----------
+
+# ---------- Plants, units, equipment ----------
 
 class Plant(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    code: str = Field(index=True, unique=True, max_length=3)   # AFM, OMK, TAM
+    code: str = Field(index=True, unique=True, max_length=3)    # AFM, OMK, TAM
     name: str
     location: str
     installed_mw: int
@@ -21,16 +23,16 @@ class Plant(SQLModel, table=True):
 
 class Unit(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    key: str = Field(index=True, unique=True)                   # AF1, OM-GT3
+    key: str = Field(index=True, unique=True)                    # AF1, OM-GT3
     plant_id: int = Field(foreign_key="plant.id")
     label: str = ""
     technology: str = ""
     rated_mw: int
-    mode: str = "Not reported"                                  # Running, Standby, Outage, Trip
+    mode: str = "Not reported"                                   # Running, Standby, Outage, Trip
     mode_note: str = ""
     fired_hours: int = 0
     starts: int = 0
-    next_insp_type: str = ""                                    # CI, HGPI, MI
+    next_insp_type: str = ""                                     # CI, HGPI, MI
     next_insp_hours: Optional[int] = None
     next_insp_starts: Optional[int] = None
 
@@ -38,37 +40,67 @@ class Unit(SQLModel, table=True):
     permits: list["Permit"] = Relationship(back_populates="unit")
 
 
+class Equipment(SQLModel, table=True):
+    """The equipment register: permits and isolations point here instead of free text."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    tag: str = Field(index=True, unique=True)                    # e.g. OM-GT3-FG-ESV
+    description: str
+    plant_id: int = Field(foreign_key="plant.id", index=True)
+    unit_id: Optional[int] = Field(default=None, foreign_key="unit.id")
+    system: str = ""                                             # Fuel gas, Lube oil, Electrical...
+    kind: str = ""                                               # Valve, Pump, Breaker...
+
+    plant: Optional[Plant] = Relationship()
+    unit: Optional[Unit] = Relationship()
+
+
+class PermitType(SQLModel, table=True):
+    """Permit types are data, so each site can match its own PTW procedure without code changes."""
+    __tablename__ = "permit_type"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    code: str = Field(index=True, unique=True, max_length=4)    # HW, CW, EL...
+    label: str
+    validity_hours: int = 12
+    gas_test_required: bool = False
+    isolation_required: bool = False
+    hot_work: bool = False                                       # used for SIMOPS conflict checks
+    active: bool = True
+    sort: int = 0
+
+
 # ---------- People ----------
 
 class User(SQLModel, table=True):
-    __tablename__ = "users"                                     # "user" is reserved in PostgreSQL
+    __tablename__ = "users"                                      # "user" is reserved in PostgreSQL
 
     id: Optional[int] = Field(default=None, primary_key=True)
     email: str = Field(index=True, unique=True)
     full_name: str
     password_hash: str
-    role: str = "pending"                                       # admin, lead, viewer, pending
-    created_at: datetime = Field(default_factory=datetime.now)
+    role: str = "pending"                                        # admin, lead, viewer, pending
+    created_at: datetime = Field(default_factory=now)
 
 
 # ---------- Permits and everything attached to them ----------
 
 class Permit(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    code: str = Field(index=True, unique=True)                  # UT-OMK-HW-2612-001
+    code: str = Field(index=True, unique=True)                   # UT-OMK-HW-2612-001
     plant_id: int = Field(foreign_key="plant.id", index=True)
     unit_id: Optional[int] = Field(default=None, foreign_key="unit.id")
+    equipment_id: Optional[int] = Field(default=None, foreign_key="equipment.id", index=True)
+    type: str = Field(foreign_key="permit_type.code", index=True)
 
     job: str
-    type: str                                                   # Hot work, Cold work, Electrical...
     department: str
     location: str = ""
-    tag: str = ""
+    tag: str = ""                                                # only for equipment not yet in the register
     holder: str = ""
     issuer: str = ""
 
     status: str = Field(default="raised", index=True)
-    opened_at: datetime = Field(default_factory=datetime.now)
+    opened_at: datetime = Field(default_factory=now)
     valid_until: Optional[datetime] = None
     closed_at: Optional[datetime] = None
 
@@ -80,6 +112,8 @@ class Permit(SQLModel, table=True):
 
     plant: Optional[Plant] = Relationship(back_populates="permits")
     unit: Optional[Unit] = Relationship(back_populates="permits")
+    equipment: Optional[Equipment] = Relationship()
+    ptype: Optional[PermitType] = Relationship()
     events: list["PermitEvent"] = Relationship(back_populates="permit")
     isolations: list["Isolation"] = Relationship(back_populates="permit")
     gas_tests: list["GasTest"] = Relationship(back_populates="permit")
@@ -93,9 +127,9 @@ class PermitEvent(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     permit_id: int = Field(foreign_key="permit.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="users.id")
-    at: datetime = Field(default_factory=datetime.now)
-    status: str                                                 # status after this event
-    sign: str = ""                                              # raise, isolate, issue, accept, handback, close...
+    at: datetime = Field(default_factory=now)
+    status: str
+    sign: str = ""                                               # raise, isolate, issue, accept, handback, close, edit
     remark: str = ""
 
     permit: Optional[Permit] = Relationship(back_populates="events")
@@ -105,7 +139,8 @@ class Isolation(SQLModel, table=True):
     """LOTO register: applied, verified by a second person, removed."""
     id: Optional[int] = Field(default=None, primary_key=True)
     permit_id: int = Field(foreign_key="permit.id", index=True)
-    point: str                                                  # e.g. "52-OM3 breaker, MCC-2"
+    equipment_id: Optional[int] = Field(default=None, foreign_key="equipment.id")
+    point: str
     lock_no: str
     applied_by: Optional[int] = Field(default=None, foreign_key="users.id")
     applied_at: Optional[datetime] = None
@@ -123,14 +158,14 @@ class GasTest(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     permit_id: int = Field(foreign_key="permit.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="users.id")
-    at: datetime = Field(default_factory=datetime.now)
-    o2: float                                                   # % vol
-    lel: float                                                  # % LEL
-    h2s: float                                                  # ppm
-    co: float                                                   # ppm
+    at: datetime = Field(default_factory=now)
+    o2: float
+    lel: float
+    h2s: float
+    co: float
     test_point: str = ""
     instrument: str = ""
-    passed: bool = False                                        # worked out by the server, never typed
+    passed: bool = False
 
     permit: Optional[Permit] = Relationship(back_populates="gas_tests")
 
@@ -139,8 +174,8 @@ class Photo(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     permit_id: int = Field(foreign_key="permit.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="users.id")
-    at: datetime = Field(default_factory=datetime.now)
-    kind: str = ""                                              # isolation, worksite, handback
+    at: datetime = Field(default_factory=now)
+    kind: str = ""
     caption: str = ""
     file_path: str
 
@@ -150,18 +185,17 @@ class Photo(SQLModel, table=True):
 # ---------- Plant-level records ----------
 
 class PlantStatus(SQLModel, table=True):
-    """One row per status update, so history builds itself."""
     __tablename__ = "plant_status"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     plant_id: int = Field(foreign_key="plant.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="users.id")
-    at: datetime = Field(default_factory=datetime.now, index=True)
+    at: datetime = Field(default_factory=now, index=True)
     output_mw: Optional[float] = None
-    gas_status: str = ""                                        # Normal, Low pressure, Curtailed, Off
+    gas_status: str = ""
     gas_mmscfd: Optional[float] = None
-    grid_status: str = ""                                       # Normal, Constrained, Islanded
-    sce_name: str = ""                                          # shift charge engineer
+    grid_status: str = ""
+    sce_name: str = ""
     note: str = ""
 
 
@@ -172,8 +206,8 @@ class SafetyEvent(SQLModel, table=True):
     plant_id: int = Field(foreign_key="plant.id", index=True)
     permit_id: Optional[int] = Field(default=None, foreign_key="permit.id")
     user_id: Optional[int] = Field(default=None, foreign_key="users.id")
-    at: datetime = Field(default_factory=datetime.now)
-    type: str                                                   # near miss, first aid, recordable...
+    at: datetime = Field(default_factory=now)
+    type: str
     location: str = ""
     description: str
     action: str = ""

@@ -1,0 +1,135 @@
+<div class="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-label="{% if permit %}Edit permit{% else %}Raise a permit{% endif %}">
+  <header class="drawer-head">
+    <div>
+      <p class="eyebrow">{% if permit %}Edit permit{% else %}New permit{% endif %}</p>
+      <h3>{% if permit %}<span class="mono">{{ permit.code }}</span>{% else %}Raise a permit{% endif %}</h3>
+    </div>
+    <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Close">&times;</button>
+  </header>
+
+  <form class="drawer-form"
+        hx-post="{% if permit %}/permits/{{ permit.id }}{% else %}/permits{% endif %}"
+        hx-target="#drawer"
+        hx-disabled-elt="find button[type='submit']">
+    <div class="drawer-body">
+      {% if errors %}<div class="form-alert">Please fix the highlighted fields.</div>{% endif %}
+
+      <label class="field{% if errors.job %} has-error{% endif %}">
+        <span>Job description</span>
+        <textarea name="job" rows="2" placeholder="e.g. Replace fuel gas filter element">{{ v.job or '' }}</textarea>
+        {% if errors.job %}<em>{{ errors.job }}</em>{% endif %}
+      </label>
+
+      <div class="grid-2">
+        <label class="field{% if errors.plant_id %} has-error{% endif %}">
+          <span>Plant</span>
+          <select name="plant_id" {% if permit %}disabled{% endif %}>
+            <option value="">Choose a plant</option>
+            {% for pl in plants %}
+            <option value="{{ pl.id }}" {% if v.plant_id == pl.id %}selected{% endif %}>{{ pl.name }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.plant_id %}<em>{{ errors.plant_id }}</em>{% endif %}
+        </label>
+        <label class="field{% if errors.type %} has-error{% endif %}">
+          <span>Permit type</span>
+          <select name="type" {% if permit %}disabled{% endif %}>
+            <option value="">Choose a type</option>
+            {% for t in types %}
+            <option value="{{ t.code }}" {% if v.type == t.code %}selected{% endif %}>{{ t.label }} ({{ t.validity_hours }} h{% if t.gas_test_required %}, gas test{% endif %})</option>
+            {% endfor %}
+          </select>
+          {% if errors.type %}<em>{{ errors.type }}</em>{% endif %}
+        </label>
+      </div>
+      {% if permit %}<p class="hint">Plant and type are locked after raising because they are part of the PTW code.</p>{% endif %}
+
+      <label class="field{% if errors.equipment_id %} has-error{% endif %}">
+        <span>Equipment (from the register)</span>
+        <select name="equipment_id">
+          <option value="">Not in register / general area</option>
+          {% for pl in plants %}
+          <optgroup label="{{ pl.name }}">
+            {% for e in equipment if e.plant_id == pl.id %}
+            <option value="{{ e.id }}" {% if v.equipment_id == e.id %}selected{% endif %}>{{ e.tag }} · {{ e.description }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        {% if errors.equipment_id %}<em>{{ errors.equipment_id }}</em>{% endif %}
+      </label>
+
+      <div class="grid-2">
+        <label class="field{% if errors.unit_id %} has-error{% endif %}">
+          <span>Unit (filled from equipment if blank)</span>
+          <select name="unit_id">
+            <option value="">Whole plant / no single unit</option>
+            {% for pl in plants %}
+            <optgroup label="{{ pl.name }}">
+              {% for u in pl.units|sort(attribute='key') %}
+              <option value="{{ u.id }}" {% if v.unit_id == u.id %}selected{% endif %}>{{ u.key }}</option>
+              {% endfor %}
+            </optgroup>
+            {% endfor %}
+          </select>
+          {% if errors.unit_id %}<em>{{ errors.unit_id }}</em>{% endif %}
+        </label>
+        <label class="field{% if errors.department %} has-error{% endif %}">
+          <span>User department</span>
+          <select name="department">
+            <option value="">Choose a department</option>
+            {% for d in departments %}
+            <option value="{{ d }}" {% if v.department == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.department %}<em>{{ errors.department }}</em>{% endif %}
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field"><span>Location</span><input name="location" value="{{ v.location or '' }}" placeholder="e.g. GT3 enclosure, north side"></label>
+        <label class="field"><span>Tag (only if not in register)</span><input name="tag" value="{{ v.tag or '' }}" placeholder="e.g. FG-FLT-301"></label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field"><span>Permit holder</span><input name="holder" value="{{ v.holder or '' }}" placeholder="Person doing the work"></label>
+        <label class="field"><span>Issuer</span><input name="issuer" value="{{ v.issuer or '' }}" placeholder="Person authorising"></label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field"><span>Opened</span><input type="datetime-local" name="opened_at" value="{{ v.opened_at|dtlocal }}"></label>
+        <label class="field{% if errors.valid_until %} has-error{% endif %}">
+          <span>Valid until (blank = type standard)</span>
+          <input type="datetime-local" name="valid_until" value="{{ v.valid_until|dtlocal }}">
+          {% if errors.valid_until %}<em>{{ errors.valid_until }}</em>{% endif %}
+        </label>
+      </div>
+
+      <div class="checks">
+        <label><input type="checkbox" name="needs_unit_down" {% if v.needs_unit_down %}checked{% endif %}> Unit must be down</label>
+        <label><input type="checkbox" name="gas_test_required" {% if v.gas_test_required %}checked{% endif %}> Gas test required</label>
+        <label><input type="checkbox" name="co2_inhibited" {% if v.co2_inhibited %}checked{% endif %}> CO2 system inhibited</label>
+      </div>
+      <p class="hint">Types marked "gas test" always require one, even if the box is unticked.</p>
+
+      {% if permit %}
+      <label class="field">
+        <span>Status (temporary: Phase 5 replaces this with the sign-off chain)</span>
+        <select name="status">
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if v.status == s %}selected{% endif %}>{{ s|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
+
+      <label class="field"><span>Remark</span><textarea name="remark" rows="2">{{ v.remark or '' }}</textarea></label>
+    </div>
+
+    <footer class="drawer-foot">
+      <button type="button" class="btn btn-ghost" onclick="closeDrawer()">Cancel</button>
+      <button type="submit" class="btn"><span class="spin" aria-hidden="true"></span>{% if permit %}Save changes{% else %}Raise permit{% endif %}</button>
+    </footer>
+  </form>
+</aside>

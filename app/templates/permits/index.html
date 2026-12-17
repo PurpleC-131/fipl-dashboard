@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero hero-tight">
+  <div>
+    <p class="eyebrow">Permit to Work</p>
+    <h2>Permit register</h2>
+    <p class="muted">Every permit across Afam I, Omoku and Trans Amadi. Click a row to open it.</p>
+  </div>
+  <button class="btn" hx-get="/permits/new" hx-target="#drawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Raise permit
+  </button>
+</section>
+
+<div id="tiles" hx-get="/permits/tiles" hx-trigger="permitsChanged from:body">
+  {% include "permits/_tiles.html" %}
+</div>
+
+<form id="filters" class="filters"
+      hx-get="/permits"
+      hx-target="#permit-rows"
+      hx-trigger="input delay:300ms, submit, permitsChanged from:body"
+      hx-push-url="true">
+  <div class="chips">
+    <label class="chip"><input type="radio" name="plant" value="" {% if not plant %}checked{% endif %}><span>All plants</span></label>
+    {% for pl in plants %}
+    <label class="chip"><input type="radio" name="plant" value="{{ pl.code }}" {% if plant == pl.code %}checked{% endif %}><span>{{ pl.name }}</span></label>
+    {% endfor %}
+  </div>
+  <select name="status" aria-label="Status">
+    <option value="">All statuses</option>
+    <option value="open" {% if status == 'open' %}selected{% endif %}>Open (not closed)</option>
+    <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>Overdue</option>
+    {% for s in statuses %}
+    <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s|title }}</option>
+    {% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search job, PTW code, equipment, holder, location" autocomplete="off" aria-label="Search">
+</form>
+
+<div class="table-wrap">
+  <table class="register">
+    <thead>
+      <tr><th>S/n</th><th>Job</th><th>PTW code</th><th>Department</th><th>Status</th><th>Opened</th><th>Closed</th><th>Remark</th></tr>
+    </thead>
+    <tbody id="permit-rows">
+      {% include "permits/_rows.html" %}
+    </tbody>
+  </table>
+</div>
+
+<div id="drawer"></div>
+
+<script>
+  function closeDrawer() { document.getElementById("drawer").innerHTML = ""; }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+</script>
+{% endblock %}

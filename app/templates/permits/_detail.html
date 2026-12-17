@@ -1,0 +1,63 @@
+<div class="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-label="Permit {{ p.code }}">
+  <header class="drawer-head">
+    <div>
+      <p class="eyebrow">{{ p.ptype.label if p.ptype else p.type }} · {{ p.plant.name }}{% if p.unit %} · {{ p.unit.key }}{% endif %}</p>
+      <h3 class="mono">{{ p.code }}</h3>
+    </div>
+    <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Close">&times;</button>
+  </header>
+
+  <div class="drawer-body">
+    <p class="job">{{ p.job }}</p>
+    <div>
+      <span class="pill pill-{{ p.status }}">{{ p.status }}</span>
+      {% if is_overdue(p) %}<span class="pill pill-overdue">overdue</span>{% endif %}
+    </div>
+
+    <dl class="facts">
+      <div><dt>Equipment</dt><dd>{% if p.equipment %}<span class="mono">{{ p.equipment.tag }}</span><br><span class="muted">{{ p.equipment.description }}</span>{% elif p.tag %}<span class="mono">{{ p.tag }}</span> <span class="muted">(not in register)</span>{% else %}-{% endif %}</dd></div>
+      <div><dt>User department</dt><dd>{{ p.department }}</dd></div>
+      <div><dt>Location</dt><dd>{{ p.location or '-' }}</dd></div>
+      <div><dt>Permit holder</dt><dd>{{ p.holder or '-' }}</dd></div>
+      <div><dt>Issuer</dt><dd>{{ p.issuer or '-' }}</dd></div>
+      <div><dt>Opened</dt><dd class="mono">{{ p.opened_at|dt }}</dd></div>
+      <div><dt>Valid until</dt><dd class="mono">{{ p.valid_until|dt }}</dd></div>
+      <div><dt>Closed</dt><dd class="mono">{{ p.closed_at|dt }}</dd></div>
+      <div><dt>Unit must be down</dt><dd>{{ 'Yes' if p.needs_unit_down else 'No' }}</dd></div>
+      <div><dt>Gas test required</dt><dd>{{ 'Yes' if p.gas_test_required else 'No' }}</dd></div>
+      <div><dt>CO2 system inhibited</dt><dd>{{ 'Yes' if p.co2_inhibited else 'No' }}</dd></div>
+    </dl>
+
+    {% if p.remark %}<h4>Remark</h4><p>{{ p.remark }}</p>{% endif %}
+
+    {% if p.equipment %}
+    <h4>Earlier permits on {{ p.equipment.tag }}</h4>
+    {% if history %}
+    <ol class="timeline">
+      {% for h in history %}
+      <li class="clickable" hx-get="/permits/{{ h.id }}" hx-target="#drawer">
+        <span class="mono">{{ h.opened_at|dt }}</span> <strong class="mono">{{ h.code }}</strong>
+        <span class="pill pill-{{ h.status }}">{{ h.status }}</span><br>
+        <span class="muted">{{ h.job }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">No earlier permits on this equipment.</p>
+    {% endif %}
+    {% endif %}
+
+    <h4>History</h4>
+    <ol class="timeline">
+      {% for e in p.events|sort(attribute='at', reverse=True) %}
+      <li><span class="mono">{{ e.at|dt }}</span> <strong>{{ e.sign|title }}</strong> <span class="muted">{{ e.remark }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <footer class="drawer-foot">
+    <button type="button" class="btn btn-ghost" onclick="closeDrawer()">Close</button>
+    <button type="button" class="btn" hx-get="/permits/{{ p.id }}/edit" hx-target="#drawer">Edit permit</button>
+  </footer>
+</aside>

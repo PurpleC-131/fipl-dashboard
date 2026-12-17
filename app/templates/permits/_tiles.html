@@ -1,0 +1,6 @@
+<div class="kpis">
+  <div class="kpi"><span class="kpi-label">Open permits</span><span class="kpi-value">{{ stats.open }}</span></div>
+  <div class="kpi" style="--i:1"><span class="kpi-label">Active</span><span class="kpi-value">{{ stats.active }}</span></div>
+  <div class="kpi" style="--i:2"><span class="kpi-label">Suspended</span><span class="kpi-value">{{ stats.suspended }}</span></div>
+  <div class="kpi{% if stats.overdue %} kpi-alert{% endif %}" style="--i:3"><span class="kpi-label">Overdue</span><span class="kpi-value">{{ stats.overdue }}</span></div>
+</div>

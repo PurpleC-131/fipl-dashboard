@@ -3,32 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c0a09">
+  <meta name="color-scheme" content="dark light">
   <title>{{ title }}</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("fipl-theme") || "dark";</script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23f57c20' d='M13 2 4 14h7l-1 8 9-12h-7z'/></svg>">
+  <link rel="preload" href="/static/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/style.css">
   <script src="/static/js/htmx.min.js" defer></script>
 </head>
 <body>
-  <div class="grid-bg" aria-hidden="true"></div>
+  {% set path = request.url.path %}
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="FIPL Dashboard home">
+        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+        <span class="brand-text"><strong>FIPL</strong><small>Operations dashboard</small></span>
+      </a>
 
-  <header class="topbar">
-    <a class="brand" href="/">
-      <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-      <div>
-        <h1>FIPL <span>DASHBOARD</span></h1>
-        <p>Permit to Work · Plant status · Safety</p>
+      <nav class="nav" aria-label="Main">
+        <p class="nav-label">Operate</p>
+        <a href="/" class="{{ 'active' if path == '/' else '' }}" {% if path == '/' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+          Fleet
+        </a>
+        <a href="/permits" class="{{ 'active' if path.startswith('/permits') else '' }}" {% if path.startswith('/permits') %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg>
+          Permits
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span>Prototype by Jigsaw_Purple</span>
+        <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Switch light or dark theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        </button>
       </div>
-    </a>
-    <div class="live">
-      <span class="pulse" aria-hidden="true"></span>
-      <span hx-get="/clock" hx-trigger="load, every 1s">--:--:--</span>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="crumbs">FIPL / <strong>{{ 'Permits' if path.startswith('/permits') else 'Fleet' }}</strong></div>
+        <div class="live" aria-label="Live clock">
+          <span class="pulse" aria-hidden="true"></span>
+          <span hx-get="/clock" hx-trigger="load, every 1s">--:--:--</span>
+        </div>
+      </header>
+      <main>{% block content %}{% endblock %}</main>
     </div>
-  </header>
-  <div class="hazard" aria-hidden="true"></div>
+  </div>
 
-  <main>{% block content %}{% endblock %}</main>
+  <script>
+    document.addEventListener("htmx:responseError", (e) => {
+      const box = document.createElement("div");
+      box.className = "form-alert toast";
+      box.setAttribute("role", "alert");
+      box.textContent = "Server error (" + e.detail.xhr.status + "). Nothing was saved. Check the server terminal for details.";
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 7000);
+    });
+    document.addEventListener("htmx:sendError", () => {
+      const box = document.createElement("div");
+      box.className = "form-alert toast";
+      box.setAttribute("role", "alert");
+      box.textContent = "Cannot reach the server. Is uvicorn running?";
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 7000);
+    });
 
-  <footer>Prototype by Jigsaw_Purple</footer>
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      localStorage.setItem("fipl-theme", next);
+    }
+  </script>
 </body>
 </html>

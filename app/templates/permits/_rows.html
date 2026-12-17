@@ -1,0 +1,18 @@
+{% for p in permits %}
+{% set late = is_overdue(p) %}
+<tr class="status-{{ p.status }}{% if late %} is-overdue{% endif %}" hx-get="/permits/{{ p.id }}" hx-target="#drawer">
+  <td class="sn">{{ loop.index }}</td>
+  <td>
+    <strong>{{ p.job }}</strong>
+    <small>{{ p.plant.name }}{% if p.unit %} · {{ p.unit.key }}{% endif %} · {{ p.ptype.label if p.ptype else p.type }}{% if p.equipment %} · <span class="mono">{{ p.equipment.tag }}</span>{% elif p.tag %} · <span class="mono">{{ p.tag }}</span>{% endif %}</small>
+  </td>
+  <td class="mono">{{ p.code }}</td>
+  <td>{{ p.department }}</td>
+  <td><span class="pill pill-{{ p.status }}">{{ p.status }}</span>{% if late %}<span class="pill pill-overdue">overdue</span>{% endif %}</td>
+  <td class="mono">{{ p.opened_at|dt }}</td>
+  <td class="mono">{{ p.closed_at|dt }}</td>
+  <td class="remark">{{ p.remark }}</td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="empty-row">No permits match these filters.</td></tr>
+{% endfor %}

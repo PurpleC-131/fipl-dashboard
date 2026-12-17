@@ -1,16 +1,16 @@
-﻿from datetime import datetime
-
 from fastapi import Depends, FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
 from app.db import get_session
 from app.models import Plant
+from app.routes import permits
+from app.templating import templates
+from app.timeutil import now
 
 app = FastAPI(title="FIPL Dashboard")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
-templates = Jinja2Templates(directory="app/templates")
+app.include_router(permits.router)
 
 
 @app.get("/")
@@ -20,7 +20,7 @@ def home(request: Request):
 
 @app.get("/clock")
 def clock(request: Request):
-    return templates.TemplateResponse(request, "partials/clock.html", {"now": datetime.now()})
+    return templates.TemplateResponse(request, "partials/clock.html", {"now": now()})
 
 
 @app.get("/plants")
