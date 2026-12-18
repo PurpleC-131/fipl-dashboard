@@ -21,6 +21,7 @@
       <div><dt>Location</dt><dd>{{ p.location or '-' }}</dd></div>
       <div><dt>Permit holder</dt><dd>{{ p.holder or '-' }}</dd></div>
       <div><dt>Issuer</dt><dd>{{ p.issuer or '-' }}</dd></div>
+      <div><dt>Raised by</dt><dd>{{ p.creator.full_name if p.creator else '-' }}</dd></div>
       <div><dt>Opened</dt><dd class="mono">{{ p.opened_at|dt }}</dd></div>
       <div><dt>Valid until</dt><dd class="mono">{{ p.valid_until|dt }}</dd></div>
       <div><dt>Closed</dt><dd class="mono">{{ p.closed_at|dt }}</dd></div>
@@ -51,13 +52,15 @@
     <h4>History</h4>
     <ol class="timeline">
       {% for e in p.events|sort(attribute='at', reverse=True) %}
-      <li><span class="mono">{{ e.at|dt }}</span> <strong>{{ e.sign|title }}</strong> <span class="muted">{{ e.remark }}</span></li>
+      <li><span class="mono">{{ e.at|dt }}</span> <strong>{{ e.sign|title }}</strong>{% if e.user %} by {{ e.user.full_name }}{% endif %} <span class="muted">{{ e.remark }}</span></li>
       {% endfor %}
     </ol>
   </div>
 
   <footer class="drawer-foot">
     <button type="button" class="btn btn-ghost" onclick="closeDrawer()">Close</button>
+    {% if user.role in ('admin', 'lead') %}
     <button type="button" class="btn" hx-get="/permits/{{ p.id }}/edit" hx-target="#drawer">Edit permit</button>
+    {% endif %}
   </footer>
 </aside>

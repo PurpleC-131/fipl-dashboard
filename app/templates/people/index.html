@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Administer</p>
+    <h2>People and authorisations</h2>
+    <p class="muted">Roles control what someone can do in the dashboard. Authorisations record which permits they are competent to issue or accept on the plant.</p>
+  </div>
+</section>
+
+<dl class="role-key">
+  {% for r in roles %}<div><dt><span class="role-tag role-{{ r }}">{{ r }}</span></dt><dd>{{ role_help[r] }}</dd></div>{% endfor %}
+</dl>
+
+<div class="table-wrap">
+  <table class="people">
+    <thead>
+      <tr><th>Person</th><th>Role</th><th>Authorisations</th></tr>
+    </thead>
+    <tbody>
+      {% for person in people %}
+      <tr class="{% if person.role == 'pending' %}is-pending{% endif %}">
+        <td class="person">
+          <strong>{{ person.full_name }}</strong>{% if person.id == user.id %} <span class="muted">(you)</span>{% endif %}
+          <small>{{ person.email }}</small>
+          <small>Joined {{ person.created_at|dt }}</small>
+        </td>
+
+        <td class="role-cell">
+          <form method="post" action="/people/{{ person.id }}/role" class="inline-form">
+            <select name="role" aria-label="Role for {{ person.full_name }}">
+              {% for r in roles %}<option value="{{ r }}" {% if person.role == r %}selected{% endif %}>{{ r|title }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-ghost btn-sm">{% if person.role == 'pending' %}Approve{% else %}Save{% endif %}</button>
+          </form>
+        </td>
+
+        <td>
+          {% set auths = person.authorisations|sort(attribute='valid_until', reverse=True) %}
+          {% if auths %}
+          <ul class="auth-list">
+            {% for a in auths %}
+            {% set st = auth_state(a, today) %}
+            <li class="auth-item auth-{{ st }}">
+              <span class="auth-what"><strong>{{ a.capability|title }}</strong> {{ a.ptype.label if a.ptype else a.type_code }}</span>
+              <span class="auth-where">{{ a.plant.name if a.plant else 'All plants' }}</span>
+              <span class="auth-when mono">{% if st == 'revoked' %}revoked{% elif st == 'expired' %}expired {{ a.valid_until|date }}{% else %}to {{ a.valid_until|date }}{% endif %}</span>
+              {% if st in ('live', 'expiring') %}
+              <form method="post" action="/people/authorisations/{{ a.id }}/revoke" class="inline-form">
+                <button type="submit" class="link-btn" aria-label="Revoke">Revoke</button>
+              </form>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="muted small">None yet.</p>
+          {% endif %}
+
+          <details class="add-auth">
+            <summary>Add authorisation</summary>
+            <form method="post" action="/people/{{ person.id }}/authorise" class="auth-grid">
+              <select name="type_code" aria-label="Permit type" required>
+                <option value="">Permit type</option>
+                {% for t in types %}<option value="{{ t.code }}">{{ t.label }}</option>{% endfor %}
+              </select>
+              <select name="capability" aria-label="Capability" required>
+                {% for key, label in capabilities.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+              </select>
+              <select name="plant_id" aria-label="Plant">
+                <option value="">All plants</option>
+                {% for pl in plants %}<option value="{{ pl.id }}">{{ pl.name }}</option>{% endfor %}
+              </select>
+              <input type="date" name="valid_until" aria-label="Valid until" required>
+              <button type="submit" class="btn btn-sm">Add</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

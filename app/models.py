@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from sqlmodel import Field, Relationship, SQLModel
@@ -81,6 +81,35 @@ class User(SQLModel, table=True):
     role: str = "pending"                                        # admin, lead, viewer, pending
     created_at: datetime = Field(default_factory=now)
 
+    authorisations: list["Authorisation"] = Relationship(
+        back_populates="user",
+        sa_relationship_kwargs={"foreign_keys": "[Authorisation.user_id]"},
+    )
+
+
+class Authorisation(SQLModel, table=True):
+    """Authorised-persons matrix: who may issue or accept which permit type, where, until when.
+
+    A role (admin, lead, viewer) controls what someone can do in the software.
+    An authorisation records what they are competent to sign on the plant. They are separate on purpose.
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    type_code: str = Field(foreign_key="permit_type.code")
+    capability: str                                              # issue, accept
+    plant_id: Optional[int] = Field(default=None, foreign_key="plant.id")   # empty = all plants
+    valid_until: date
+    granted_by: Optional[int] = Field(default=None, foreign_key="users.id")
+    granted_at: datetime = Field(default_factory=now)
+    revoked_at: Optional[datetime] = None
+
+    user: Optional[User] = Relationship(
+        back_populates="authorisations",
+        sa_relationship_kwargs={"foreign_keys": "[Authorisation.user_id]"},
+    )
+    ptype: Optional["PermitType"] = Relationship()
+    plant: Optional["Plant"] = Relationship()
+
 
 # ---------- Permits and everything attached to them ----------
 
@@ -110,6 +139,7 @@ class Permit(SQLModel, table=True):
     remark: str = ""
     created_by: Optional[int] = Field(default=None, foreign_key="users.id")
 
+    creator: Optional[User] = Relationship()
     plant: Optional[Plant] = Relationship(back_populates="permits")
     unit: Optional[Unit] = Relationship(back_populates="permits")
     equipment: Optional[Equipment] = Relationship()
@@ -133,6 +163,7 @@ class PermitEvent(SQLModel, table=True):
     remark: str = ""
 
     permit: Optional[Permit] = Relationship(back_populates="events")
+    user: Optional[User] = Relationship()
 
 
 class Isolation(SQLModel, table=True):

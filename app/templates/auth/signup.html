@@ -1,0 +1,25 @@
+{% extends "auth/base_auth.html" %}
+{% block content %}
+<h1>Create account</h1>
+{% if first %}
+<p class="notice">You are the first person here, so this account becomes the <strong>admin</strong>.</p>
+{% else %}
+<p class="muted">An admin must approve your account before you can see the dashboard.</p>
+{% endif %}
+<form method="post" action="/signup" class="auth-form">
+  <label class="field{% if errors.full_name %} has-error{% endif %}"><span>Full name</span>
+    <input name="full_name" value="{{ v.full_name or '' }}" autocomplete="name" required>
+    {% if errors.full_name %}<em>{{ errors.full_name }}</em>{% endif %}</label>
+  <label class="field{% if errors.email %} has-error{% endif %}"><span>Work email</span>
+    <input type="email" name="email" value="{{ v.email or '' }}" autocomplete="username" required>
+    {% if errors.email %}<em>{{ errors.email }}</em>{% endif %}</label>
+  <label class="field{% if errors.password %} has-error{% endif %}"><span>Password (at least 10 characters)</span>
+    <input type="password" name="password" autocomplete="new-password" minlength="10" required>
+    {% if errors.password %}<em>{{ errors.password }}</em>{% endif %}</label>
+  <label class="field{% if errors.confirm %} has-error{% endif %}"><span>Confirm password</span>
+    <input type="password" name="confirm" autocomplete="new-password" required>
+    {% if errors.confirm %}<em>{{ errors.confirm }}</em>{% endif %}</label>
+  <button type="submit" class="btn btn-block">Create account</button>
+</form>
+<p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+{% endblock %}

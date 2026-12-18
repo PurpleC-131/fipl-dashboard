@@ -1,0 +1,131 @@
+job,type
+Replace fuel gas filter element and weld new drain nipple,HW
+Weld bracket on GT1 inlet ducting support,HW
+Cut and remove corroded section of lube oil return line with grinder,HW
+Gas cutting of old exhaust stack platform steel,HW
+Grind weld defects on fuel gas header flange,HW
+Braze copper tubing on generator cooling water line,HW
+Welding repair on compressor washing skid frame,HW
+Oxy-acetylene cutting of scrap pipe in GT3 laydown area,HW
+Fabricate and weld new handrail on fuel gas skid walkway,HW
+Repair crack on exhaust diffuser casing by welding,HW
+Hot tap on fire water ring main for new hydrant,HW
+Grinding of rusted bolts on gas turbine enclosure door,HW
+Arc welding of pipe support under fuel gas line,HW
+Torch cutting seized coupling bolts on lube oil pump,HW
+Weld overlay on worn cooling fan shaft,HW
+Install new steel shelter over fuel gas metering station with welding,HW
+Cut opening in enclosure wall for new ventilation duct,HW
+Seal weld threaded connection on instrument air header,HW
+Stitch weld on cable tray support near GT5 transformer,HW
+Thermal lance removal of stuck pin on exhaust frame,HW
+Grind and paint corroded handrail near gas receiving station,HW
+Welding of new pipe spool on raw water line,HW
+Plasma cut steel plate for GT2 inlet filter house repair,HW
+Heat treatment of welded joint on fuel gas line,HW
+Soldering of control cable terminations in hazardous area junction box,HW
+Replace inlet air filter cartridges on GT4 filter house,CW
+Calibrate fuel gas pressure transmitter on OM-GT3,CW
+Replace lube oil filter element on main lube oil system,CW
+Inspect and clean GT1 compressor inlet bellmouth,CW
+Change hydraulic oil on inlet guide vane actuator,CW
+Tighten leaking flange bolts on raw water pump discharge,CW
+Replace gasket on fire water pump suction strainer,CW
+Borescope inspection of GT combustion section,CW
+Offline compressor water wash on TA-GT6,CW
+Replace pressure gauge on instrument air receiver,CW
+Clean oil cooler fins with low pressure air,CW
+Change bearing on enclosure ventilation fan,CW
+Routine greasing of cooling water pump motor bearings,CW
+Replace solenoid valve on fuel gas skid vent line,CW
+Repack gland on raw water pump,CW
+Inspect fire extinguishers in control room and switch room,CW
+Replace damaged insulation cladding on lube oil tank,CW
+Sample lube oil from main tank for analysis,CW
+Paint touch up on fuel gas skid using brush,CW
+Replace thermocouple on exhaust temperature spread,CW
+Clean drain pit strainer at oily water separator,CW
+Change air filter on diesel fire pump engine,CW
+Adjust vibration probe gap on GT2 bearing,CW
+Remove and refit inlet plenum access cover for inspection,CW
+Replace leaking valve on demin water line,CW
+Rack out generator circuit breaker for protection relay testing,EL
+Isolate 415V MCC feeder for lube oil pump motor replacement,EL
+Replace faulty contactor in fuel gas heater panel,EL
+Insulation resistance test on generator stator windings,EL
+Change battery cells in 110V DC battery bank,EL
+Isolate and earth 33kV feeder for cable termination,EL
+Replace current transformer on GT3 unit transformer,EL
+Test and replace tripping relay in 132kV switchyard bay,EL
+Terminate new power cable at MCC-2 for ventilation fan,EL
+Isolate generator excitation system for brush gear inspection,EL
+Replace breaker trip coil on auxiliary transformer incomer,EL
+Earthing and isolation of 11kV switchgear panel for maintenance,EL
+Megger test of motor windings on raw water pump,EL
+Replace UPS inverter board in control room,EL
+Work on live low voltage distribution board in admin building,EL
+Rack in and test spare breaker on 6.6kV switchboard,EL
+Replace lighting circuit breaker in GT enclosure,EL
+Isolate and lock out cooling fan motor at MCC for bearing change,EL
+Cable fault location on 415V feeder to fire pump house,EL
+Transformer oil sampling with transformer de-energised,EL
+Replace VFD module on lube oil pump drive,EL
+Install new earthing conductor on step-up transformer neutral,EL
+Commission new 24V DC power supply in control panel,EL
+Disconnect and reconnect generator neutral grounding resistor,EL
+Test emergency lighting circuits in switch room,EL
+Enter lube oil tank for internal cleaning and inspection,CS
+Entry into GT exhaust plenum to inspect insulation panels,CS
+Inspect inside of raw water storage tank,CS
+Enter fuel gas knock-out drum for internal inspection,CS
+Clean sludge from oily water separator pit with entry,CS
+Entry into GT combustion casing for hot gas path inspection,CS
+Inspect inside of diesel day tank after draining,CS
+Man entry into cooling water sump for strainer replacement,CS
+Enter inlet plenum below filter house to recover dropped tool,CS
+Internal inspection of air receiver vessel,CS
+Enter cable trench manhole to pull new cable,CS
+Clean inside of demin water tank,CS
+Enter fire water tank for internal coating repair,CS
+Inspect inside of exhaust stack base,CS
+Entry into sewage holding tank to clear blockage,CS
+Enter generator housing for end winding inspection,CS
+Internal inspection of lube oil cooler shell,CS
+Remove debris from inside drainage culvert,CS
+Enter enclosure crawl space beneath turbine to trace leak,CS
+Inspection inside chemical dosing tank,CS
+Replace aircraft warning light on top of exhaust stack,WH
+Erect scaffold to replace inlet filter house roof panel,WH
+Clean gutters on turbine hall roof,WH
+Paint top section of exhaust stack using rope access,WH
+Replace light fitting on high mast in switchyard,WH
+Inspect overhead crane rail in workshop from platform,WH
+Repair roof sheet leak above control room,WH
+Work from mobile elevated platform to replace cable tray cover,WH
+Replace weather vane and anemometer on stack platform,WH
+Install bird netting under pipe rack at height,WH
+Climb transformer to replace silica gel breather,WH
+Change floodlight on top of fuel gas skid canopy,WH
+Inspect inlet duct expansion joint from ladder,WH
+Repair damaged cladding on upper level of filter house,WH
+Replace lightning arrester on top of switchyard gantry,WH
+Fix leaking pipe on elevated pipe rack using harness,WH
+Clean upper inlet filter house screens from scaffold,WH
+Replace windsock on mast near gas receiving station,WH
+Work at edge of stack platform to repair handrail bolts,WH
+Remove bird nest from top of exhaust silencer,WH
+Excavate to expose buried fire water line for leak repair,EX
+Dig trench for new cable route to admin building,EX
+Excavation near fuel gas pipeline to install cathodic protection anode,EX
+Dig pit for new earthing rod in switchyard,EX
+Excavate around foundation to inspect settlement crack,EX
+Trenching for new drainage line from oily water separator,EX
+Backhoe excavation for new raw water pipe tie-in,EX
+Dig to locate buried cable fault near fire pump house,EX
+Excavate soil for new transformer plinth,EX
+Hand dig around buried gas line marker post,EX
+Excavation to replace collapsed culvert section,EX
+Dig trial pits to confirm underground services before piling,EX
+Shore trench walls for deep sewer connection,EX
+Excavate to repair leaking underground diesel line,EX
+Dig footing for new security fence posts near gas station,EX

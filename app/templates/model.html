@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Administer</p>
+    <h2>Permit-type suggestion model</h2>
+    <p class="muted">Reads the job description and suggests a permit type. It only suggests when at least {{ threshold }}% confident. A person always chooses.</p>
+  </div>
+</section>
+
+{% if not m %}
+<section class="empty">
+  <strong>No model trained yet</strong>
+  <span>Run <code>python -m scripts.build_dataset</code> then <code>python -m scripts.train_type_model</code>.</span>
+</section>
+{% else %}
+<div class="kpis">
+  <div class="kpi"><span class="kpi-label">Accuracy on unseen examples</span><span class="kpi-value">{{ (m.accuracy * 100)|round|int }}<small>%</small></span></div>
+  <div class="kpi"><span class="kpi-label">Macro F1</span><span class="kpi-value">{{ m.macro_f1 }}</span></div>
+  <div class="kpi"><span class="kpi-label">Training rows</span><span class="kpi-value">{{ m.train_rows }}</span></div>
+  <div class="kpi"><span class="kpi-label">Last trained (UTC)</span><span class="kpi-value kpi-small mono">{{ m.trained_at[:16]|replace('T', ' ') }}</span></div>
+</div>
+
+<div class="model-grid">
+  <section class="panel">
+    <h3>Where the training data comes from</h3>
+    <table>
+      <thead><tr><th>Source</th><th>Rows</th><th>How it is labelled</th></tr></thead>
+      <tbody>
+        <tr><td>Gas-turbine starter set</td><td class="mono">{{ m.train_by_source.get('starter', 0) }}</td><td class="muted">Written as examples, labelled by hand. Not FIPL records.</td></tr>
+        <tr><td>Public data</td><td class="mono">{{ m.train_by_source.get('public', 0) }}</td><td class="muted">Keyword rules (weak supervision). Training only, never testing.</td></tr>
+        <tr><td>FIPL permits</td><td class="mono">{{ m.train_by_source.get('fipl', 0) }}</td><td class="muted">The type chosen by the person who raised the permit. Counts most.</td></tr>
+      </tbody>
+    </table>
+    <p class="muted small">Tested on {{ m.test_rows }} held-back examples the model never saw in training.</p>
+  </section>
+
+  <section class="panel">
+    <h3>How well it does per permit type</h3>
+    <table>
+      <thead><tr><th>Type</th><th>Precision</th><th>Recall</th><th>Test rows</th></tr></thead>
+      <tbody>
+        {% for code, r in m.per_type.items() %}
+        <tr><td>{{ labels.get(code, code) }}</td><td class="mono">{{ (r.precision * 100)|round|int }}%</td><td class="mono">{{ (r.recall * 100)|round|int }}%</td><td class="mono">{{ r.support }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Precision: when it says this type, how often it is right. Recall: of the real cases, how many it catches.</p>
+  </section>
+</div>
+
+{% if m.mistakes %}
+<section class="panel">
+  <h3>Examples it got wrong</h3>
+  <table>
+    <thead><tr><th>Job description</th><th>Correct</th><th>Model said</th></tr></thead>
+    <tbody>
+      {% for x in m.mistakes %}
+      <tr><td>{{ x.text }}</td><td>{{ labels.get(x.true, x.true) }}</td><td>{{ labels.get(x.predicted, x.predicted) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h3>Retrain</h3>
+  <p class="muted small">Retrain after adding public data to <code>data/raw/</code>, or monthly as FIPL permits build up. The app picks up the new model without a restart.</p>
+  <pre class="code">python -m scripts.build_dataset
+python -m scripts.train_type_model</pre>
+</section>
+{% endif %}
+{% endblock %}

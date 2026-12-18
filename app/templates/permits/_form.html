@@ -17,9 +17,13 @@
 
       <label class="field{% if errors.job %} has-error{% endif %}">
         <span>Job description</span>
-        <textarea name="job" rows="2" placeholder="e.g. Replace fuel gas filter element">{{ v.job or '' }}</textarea>
+        <textarea name="job" rows="2" placeholder="e.g. Replace fuel gas filter element"
+          {% if not permit %}hx-get="/permits/suggest" hx-trigger="input changed delay:500ms" hx-target="#suggest" hx-swap="innerHTML"{% endif %}>{{ v.job or '' }}</textarea>
         {% if errors.job %}<em>{{ errors.job }}</em>{% endif %}
       </label>
+      {% if not permit %}
+      <div id="suggest" aria-live="polite"></div>
+      {% endif %}
 
       <div class="grid-2">
         <label class="field{% if errors.plant_id %} has-error{% endif %}">

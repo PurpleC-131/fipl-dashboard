@@ -1,0 +1,152 @@
+{
+  "trained_at": "2026-12-17T22:50:05+00:00",
+  "sklearn": "1.9.1",
+  "train_rows": 98,
+  "test_rows": 33,
+  "train_by_source": {
+    "starter": 97,
+    "fipl": 1
+  },
+  "test_by_source": {
+    "starter": 33
+  },
+  "accuracy": 0.727,
+  "macro_f1": 0.737,
+  "per_type": {
+    "CS": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "support": 5
+    },
+    "CW": {
+      "precision": 0.625,
+      "recall": 0.714,
+      "support": 7
+    },
+    "EL": {
+      "precision": 0.571,
+      "recall": 0.667,
+      "support": 6
+    },
+    "EX": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "support": 4
+    },
+    "HW": {
+      "precision": 0.833,
+      "recall": 0.833,
+      "support": 6
+    },
+    "WH": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "support": 5
+    }
+  },
+  "labels": [
+    "CS",
+    "CW",
+    "EL",
+    "EX",
+    "HW",
+    "WH"
+  ],
+  "confusion": [
+    [
+      3,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      5,
+      2,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      4,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      5,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      0,
+      3
+    ]
+  ],
+  "mistakes": [
+    {
+      "text": "Enter cable trench manhole to pull new cable",
+      "true": "CS",
+      "predicted": "EX"
+    },
+    {
+      "text": "Plasma cut steel plate for GT2 inlet filter house repair",
+      "true": "HW",
+      "predicted": "WH"
+    },
+    {
+      "text": "Change bearing on enclosure ventilation fan",
+      "true": "CW",
+      "predicted": "EL"
+    },
+    {
+      "text": "Replace VFD module on lube oil pump drive",
+      "true": "EL",
+      "predicted": "CW"
+    },
+    {
+      "text": "Terminate new power cable at MCC-2 for ventilation fan",
+      "true": "EL",
+      "predicted": "HW"
+    },
+    {
+      "text": "Inspect fire extinguishers in control room and switch room",
+      "true": "CW",
+      "predicted": "EL"
+    },
+    {
+      "text": "Man entry into cooling water sump for strainer replacement",
+      "true": "CS",
+      "predicted": "CW"
+    },
+    {
+      "text": "Replace windsock on mast near gas receiving station",
+      "true": "WH",
+      "predicted": "CW"
+    },
+    {
+      "text": "Repair roof sheet leak above control room",
+      "true": "WH",
+      "predicted": "EL"
+    }
+  ]
+}

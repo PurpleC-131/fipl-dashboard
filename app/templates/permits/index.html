@@ -7,10 +7,12 @@
     <h2>Permit register</h2>
     <p class="muted">Every permit across Afam I, Omoku and Trans Amadi. Click a row to open it.</p>
   </div>
+  {% if user.role in ('admin', 'lead') %}
   <button class="btn" hx-get="/permits/new" hx-target="#drawer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     Raise permit
   </button>
+  {% endif %}
 </section>
 
 <div id="tiles" hx-get="/permits/tiles" hx-trigger="permitsChanged from:body">
@@ -54,6 +56,13 @@
 
 <script>
   function closeDrawer() { document.getElementById("drawer").innerHTML = ""; }
+  function usePermitType(code) {
+    const select = document.querySelector("select[name='type']");
+    if (!select) return;
+    select.value = code;
+    select.classList.add("just-set");
+    setTimeout(() => select.classList.remove("just-set"), 900);
+  }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 </script>
 {% endblock %}

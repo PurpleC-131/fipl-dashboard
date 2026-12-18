@@ -1,0 +1,7 @@
+{% extends "auth/base_auth.html" %}
+{% block content %}
+<h1>Awaiting approval</h1>
+<p>Thanks, {{ me.full_name }}. Your account is created.</p>
+<p class="muted">An admin needs to approve it and give you a role before you can see permits and plant status. Ask your shift supervisor or the dashboard admin.</p>
+<form method="post" action="/logout"><button type="submit" class="btn btn-ghost btn-block">Sign out</button></form>
+{% endblock %}

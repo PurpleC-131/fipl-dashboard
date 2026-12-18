@@ -1,0 +1,12 @@
+{% if s and s.code %}
+<div class="suggest">
+  <span class="ml-tag" title="Suggestion from the permit-type model">ML</span>
+  <span>Suggested type: <strong>{{ labels.get(s.code, s.code) }}</strong> <span class="mono">{{ (s.confidence * 100)|round|int }}%</span></span>
+  {% if s.because %}<span class="muted">from: {{ s.because|join(', ') }}</span>{% endif %}
+  <button type="button" class="link-btn" onclick="usePermitType('{{ s.code }}')">Use</button>
+</div>
+{% elif s %}
+<div class="suggest suggest-quiet"><span class="ml-tag">ML</span><span class="muted">No confident suggestion yet. Add more detail about the task.</span></div>
+{% elif not has_model %}
+<div class="suggest suggest-quiet"><span class="ml-tag">ML</span><span class="muted">Suggestions are off: the model has not been trained.</span></div>
+{% endif %}

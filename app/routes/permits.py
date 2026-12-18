@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
+from app.auth import can_edit, can_view
 from app.db import get_session
-from app.models import Permit, PermitEvent, Plant
+from app.models import Permit, PermitEvent, Plant, User
 from app.services.codes import next_code
 from app.services.permits import (
     DEPARTMENTS, DONE, STATUSES, active_types, all_equipment, apply_rules,
@@ -52,7 +53,7 @@ def announce_change(response):
 
 @router.get("")
 def permit_list(request: Request, plant: str = "", status: str = "", q: str = "",
-                session: Session = Depends(get_session)):
+                user: User = Depends(can_view), session: Session = Depends(get_session)):
     ctx = {"permits": filter_permits(session, plant, status, q), "plant": plant, "status": status, "q": q}
     if is_htmx_swap(request):
         return templates.TemplateResponse(request, "permits/_rows.html", ctx)
@@ -62,17 +63,17 @@ def permit_list(request: Request, plant: str = "", status: str = "", q: str = ""
 
 
 @router.get("/tiles")
-def tiles(request: Request, session: Session = Depends(get_session)):
+def tiles(request: Request, user: User = Depends(can_view), session: Session = Depends(get_session)):
     return templates.TemplateResponse(request, "permits/_tiles.html", {"stats": permit_stats(session)})
 
 
 @router.get("/new")
-def new_permit(request: Request, session: Session = Depends(get_session)):
+def new_permit(request: Request, user: User = Depends(can_edit), session: Session = Depends(get_session)):
     return form_drawer(request, session, {"opened_at": now().replace(second=0, microsecond=0)})
 
 
 @router.post("")
-async def create_permit(request: Request, session: Session = Depends(get_session)):
+async def create_permit(request: Request, user: User = Depends(can_edit), session: Session = Depends(get_session)):
     data = read_form(await request.form())
     errors = validate_permit(session, data)
     if errors:
@@ -81,28 +82,32 @@ async def create_permit(request: Request, session: Session = Depends(get_session
     data = apply_rules(session, data)
     data.pop("status", None)
     plant = session.get(Plant, data["plant_id"])
-    permit = Permit(**data, code=next_code(session, plant.code, data["type"]))
+    permit = Permit(**data, code=next_code(session, plant.code, data["type"]), created_by=user.id)
     session.add(permit)
     session.flush()
-    session.add(PermitEvent(permit_id=permit.id, status=permit.status, sign="raise", remark="Permit raised"))
+    session.add(PermitEvent(permit_id=permit.id, user_id=user.id, status=permit.status, sign="raise",
+                            remark="Permit raised"))
     session.commit()
     session.refresh(permit)
     return announce_change(detail_drawer(request, session, permit))
 
 
 @router.get("/{permit_id}")
-def permit_detail(permit_id: int, request: Request, session: Session = Depends(get_session)):
+def permit_detail(permit_id: int, request: Request, user: User = Depends(can_view),
+                  session: Session = Depends(get_session)):
     return detail_drawer(request, session, get_permit(session, permit_id))
 
 
 @router.get("/{permit_id}/edit")
-def edit_permit(permit_id: int, request: Request, session: Session = Depends(get_session)):
+def edit_permit(permit_id: int, request: Request, user: User = Depends(can_edit),
+                session: Session = Depends(get_session)):
     permit = get_permit(session, permit_id)
     return form_drawer(request, session, permit.model_dump(), permit=permit)
 
 
 @router.post("/{permit_id}")
-async def update_permit(permit_id: int, request: Request, session: Session = Depends(get_session)):
+async def update_permit(permit_id: int, request: Request, user: User = Depends(can_edit),
+                        session: Session = Depends(get_session)):
     permit = get_permit(session, permit_id)
     data = read_form(await request.form())
     data["plant_id"], data["type"] = permit.plant_id, permit.type
@@ -114,12 +119,13 @@ async def update_permit(permit_id: int, request: Request, session: Session = Dep
     new_status = data.pop("status") or permit.status
     for key, value in data.items():
         setattr(permit, key, value)
-    session.add(PermitEvent(permit_id=permit.id, status=permit.status, sign="edit", remark="Details edited"))
+    session.add(PermitEvent(permit_id=permit.id, user_id=user.id, status=permit.status, sign="edit",
+                            remark="Details edited"))
 
     if new_status != permit.status:
         permit.status = new_status
         permit.closed_at = now() if new_status in DONE else None
-        session.add(PermitEvent(permit_id=permit.id, status=new_status, sign=new_status,
+        session.add(PermitEvent(permit_id=permit.id, user_id=user.id, status=new_status, sign=new_status,
                                 remark="Status set manually"))
 
     session.add(permit)
