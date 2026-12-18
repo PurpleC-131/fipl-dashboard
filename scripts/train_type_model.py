@@ -3,8 +3,9 @@
 Run after build_dataset:  python -m scripts.train_type_model
 
 Test set: a fixed 25% of the hand-labelled gas-turbine examples (and of real FIPL permits once
-there are 50 or more). Public data is only ever used for training, because its labels come from
-rules; testing on it would just measure how well the model copies the rules.
+there are 50 or more). Public data (general and power sector) is only ever used for training,
+because its labels come from rules; testing on it would just measure how well the model copies
+the rules.
 """
 import csv
 import json
@@ -22,7 +23,7 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 
 DATA = Path("data/train.csv")
 MODEL_DIR = Path("models")
-WEIGHTS = {"starter": 3.0, "fipl": 5.0, "public": 1.0}   # real FIPL permits count most
+WEIGHTS = {"starter": 3.0, "fipl": 5.0, "power": 3.0, "public": 1.0}   # real FIPL permits count most
 
 
 def build_pipeline() -> Pipeline:
@@ -43,7 +44,7 @@ def main():
 
     labelled_by_hand = [r for r in rows if src(r) == "starter"]
     fipl = [r for r in rows if src(r) == "fipl"]
-    public = [r for r in rows if src(r) == "public"]
+    public = [r for r in rows if src(r) in ("public", "power")]
 
     hand_train, hand_test = train_test_split(
         labelled_by_hand, test_size=0.25, random_state=42, stratify=[r["type"] for r in labelled_by_hand])

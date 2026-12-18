@@ -28,7 +28,8 @@
       <thead><tr><th>Source</th><th>Rows</th><th>How it is labelled</th></tr></thead>
       <tbody>
         <tr><td>Gas-turbine starter set</td><td class="mono">{{ m.train_by_source.get('starter', 0) }}</td><td class="muted">Written as examples, labelled by hand. Not FIPL records.</td></tr>
-        <tr><td>Public data</td><td class="mono">{{ m.train_by_source.get('public', 0) }}</td><td class="muted">Keyword rules (weak supervision). Training only, never testing.</td></tr>
+        <tr><td>Public data: power generation</td><td class="mono">{{ m.train_by_source.get('power', 0) }}</td><td class="muted">OSHA reports from power plant employers (NAICS 2211). Keyword rules. Counts 3 times.</td></tr>
+        <tr><td>Public data: all other industries</td><td class="mono">{{ m.train_by_source.get('public', 0) }}</td><td class="muted">Keyword rules (weak supervision). Training only, never testing.</td></tr>
         <tr><td>FIPL permits</td><td class="mono">{{ m.train_by_source.get('fipl', 0) }}</td><td class="muted">The type chosen by the person who raised the permit. Counts most.</td></tr>
       </tbody>
     </table>

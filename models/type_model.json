@@ -1,17 +1,19 @@
 {
-  "trained_at": "2026-12-17T22:50:05+00:00",
+  "trained_at": "2026-12-18T05:51:25+00:00",
   "sklearn": "1.9.1",
-  "train_rows": 98,
+  "train_rows": 6826,
   "test_rows": 33,
   "train_by_source": {
     "starter": 97,
-    "fipl": 1
+    "fipl": 1,
+    "power": 415,
+    "public": 6313
   },
   "test_by_source": {
     "starter": 33
   },
-  "accuracy": 0.727,
-  "macro_f1": 0.737,
+  "accuracy": 0.788,
+  "macro_f1": 0.813,
   "per_type": {
     "CS": {
       "precision": 1.0,
@@ -19,28 +21,28 @@
       "support": 5
     },
     "CW": {
-      "precision": 0.625,
+      "precision": 0.5,
       "recall": 0.714,
       "support": 7
     },
     "EL": {
-      "precision": 0.571,
+      "precision": 0.8,
       "recall": 0.667,
       "support": 6
     },
     "EX": {
-      "precision": 0.8,
+      "precision": 1.0,
       "recall": 1.0,
       "support": 4
     },
     "HW": {
-      "precision": 0.833,
-      "recall": 0.833,
+      "precision": 0.857,
+      "recall": 1.0,
       "support": 6
     },
     "WH": {
-      "precision": 0.75,
-      "recall": 0.6,
+      "precision": 1.0,
+      "recall": 0.8,
       "support": 5
     }
   },
@@ -55,78 +57,63 @@
   "confusion": [
     [
       3,
-      1,
-      0,
-      1,
-      0,
-      0
-    ],
-    [
-      0,
-      5,
       2,
       0,
       0,
-      0
-    ],
-    [
-      0,
-      1,
-      4,
-      0,
-      1,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      4,
       0,
       0
     ],
     [
-      0,
-      0,
-      0,
       0,
       5,
-      1
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      2,
+      4,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      6,
+      0
     ],
     [
       0,
       1,
-      1,
       0,
       0,
-      3
+      0,
+      4
     ]
   ],
   "mistakes": [
     {
-      "text": "Enter cable trench manhole to pull new cable",
-      "true": "CS",
-      "predicted": "EX"
-    },
-    {
-      "text": "Plasma cut steel plate for GT2 inlet filter house repair",
-      "true": "HW",
-      "predicted": "WH"
-    },
-    {
       "text": "Change bearing on enclosure ventilation fan",
       "true": "CW",
-      "predicted": "EL"
+      "predicted": "HW"
     },
     {
       "text": "Replace VFD module on lube oil pump drive",
       "true": "EL",
       "predicted": "CW"
-    },
-    {
-      "text": "Terminate new power cable at MCC-2 for ventilation fan",
-      "true": "EL",
-      "predicted": "HW"
     },
     {
       "text": "Inspect fire extinguishers in control room and switch room",
@@ -144,9 +131,14 @@
       "predicted": "CW"
     },
     {
-      "text": "Repair roof sheet leak above control room",
-      "true": "WH",
-      "predicted": "EL"
+      "text": "Internal inspection of lube oil cooler shell",
+      "true": "CS",
+      "predicted": "CW"
+    },
+    {
+      "text": "Isolate 415V MCC feeder for lube oil pump motor replacement",
+      "true": "EL",
+      "predicted": "CW"
     }
   ]
 }
