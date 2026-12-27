@@ -1,66 +1,241 @@
-<div class="drawer-backdrop" onclick="closeDrawer()"></div>
-<aside class="drawer" role="dialog" aria-modal="true" aria-label="Permit {{ p.code }}">
+{% set can_act = user.role in ('admin', 'lead') %}
+<div class="drawer-backdrop" data-action="close-drawer"></div>
+<aside class="drawer drawer-wide" role="dialog" aria-modal="true" aria-label="Permit {{ p.code }}">
   <header class="drawer-head">
     <div>
       <p class="eyebrow">{{ p.ptype.label if p.ptype else p.type }} · {{ p.plant.name }}{% if p.unit %} · {{ p.unit.key }}{% endif %}</p>
       <h3 class="mono">{{ p.code }}</h3>
     </div>
-    <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Close">&times;</button>
+    <button type="button" class="icon-btn" data-action="close-drawer" aria-label="Close">&times;</button>
   </header>
 
   <div class="drawer-body">
+    {% if notice %}
+    <div class="notice notice-{{ notice[0] }}" role="status">{{ notice[1] }}</div>
+    {% endif %}
+
     <p class="job">{{ p.job }}</p>
+
+    {# ---------- where the permit is in its life ---------- #}
+    {% set steps = ['raised', 'isolated', 'issued', 'active', 'handback', 'closed'] %}
+    {% set here = 'active' if p.status == 'suspended' else p.status %}
+    <ol class="lifeline{% if p.status == 'cancelled' %} is-cancelled{% endif %}" aria-label="Permit stage">
+      {% set ns = namespace(passed=true) %}
+      {% for s in steps %}
+        {% if s == here %}{% set ns.passed = false %}
+        <li class="is-now">{{ 'suspended' if p.status == 'suspended' else s }}</li>
+        {% elif ns.passed and p.status != 'cancelled' %}<li class="is-done">{{ s }}</li>
+        {% else %}<li>{{ s }}</li>{% endif %}
+      {% endfor %}
+    </ol>
     <div>
       <span class="pill pill-{{ p.status }}">{{ p.status }}</span>
       {% if is_overdue(p) %}<span class="pill pill-overdue">overdue</span>{% endif %}
+      <span class="muted mono small">valid to {{ p.valid_until|dt }}</span>
     </div>
 
-    <dl class="facts">
-      <div><dt>Equipment</dt><dd>{% if p.equipment %}<span class="mono">{{ p.equipment.tag }}</span><br><span class="muted">{{ p.equipment.description }}</span>{% elif p.tag %}<span class="mono">{{ p.tag }}</span> <span class="muted">(not in register)</span>{% else %}-{% endif %}</dd></div>
-      <div><dt>User department</dt><dd>{{ p.department }}</dd></div>
-      <div><dt>Location</dt><dd>{{ p.location or '-' }}</dd></div>
-      <div><dt>Permit holder</dt><dd>{{ p.holder or '-' }}</dd></div>
-      <div><dt>Issuer</dt><dd>{{ p.issuer or '-' }}</dd></div>
-      <div><dt>Raised by</dt><dd>{{ p.creator.full_name if p.creator else '-' }}</dd></div>
-      <div><dt>Opened</dt><dd class="mono">{{ p.opened_at|dt }}</dd></div>
-      <div><dt>Valid until</dt><dd class="mono">{{ p.valid_until|dt }}</dd></div>
-      <div><dt>Closed</dt><dd class="mono">{{ p.closed_at|dt }}</dd></div>
-      <div><dt>Unit must be down</dt><dd>{{ 'Yes' if p.needs_unit_down else 'No' }}</dd></div>
-      <div><dt>Gas test required</dt><dd>{{ 'Yes' if p.gas_test_required else 'No' }}</dd></div>
-      <div><dt>CO2 system inhibited</dt><dd>{{ 'Yes' if p.co2_inhibited else 'No' }}</dd></div>
-    </dl>
+    {# ---------- warnings that do not block on their own ---------- #}
+    {% for level, text in warnings %}
+    <div class="notice notice-{{ level }}">{{ text }}</div>
+    {% endfor %}
 
-    {% if p.remark %}<h4>Remark</h4><p>{{ p.remark }}</p>{% endif %}
+    {# ---------- the gate panel: next actions and their checks ---------- #}
+    {% if can_act and actions %}
+    <section class="gates" aria-label="Next steps">
+      <h4>Next step</h4>
+      {% for a in actions %}
+      <form class="gate gate-{{ a.style }}{% if not a.allowed %} is-blocked{% endif %}"
+            hx-post="/permits/{{ p.id }}/action/{{ a.key }}" hx-target="#drawer"
+            hx-disabled-elt="find button">
+        <div class="gate-head">
+          <strong>{{ a.label }}</strong>
+          {% if a.checks %}<span class="gate-count mono">{{ a.checks|selectattr('ok')|list|length }}/{{ a.checks|length }}</span>{% endif %}
+        </div>
+        {% if a.checks %}
+        <ul class="checklist">
+          {% for c in a.checks %}
+          <li class="{{ 'ok' if c.ok else 'no' }}">
+            <span class="tick" aria-hidden="true">{{ '✓' if c.ok else '✕' }}</span>
+            <span>{{ c.label }}{% if c.detail %}<br><span class="muted small">{{ c.detail }}</span>{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="gate-foot">
+          {% if a.needs_remark %}<input name="remark" placeholder="Reason (required)" aria-label="Reason for {{ a.label }}" required minlength="5">{% endif %}
+          <button class="btn btn-sm {% if a.style == 'danger' %}btn-danger{% elif a.style == 'ghost' %}btn-ghost{% endif %}"
+                  {% if not a.allowed %}disabled title="Blocked: see the checks above"{% endif %}>{{ a.label }}</button>
+        </div>
+      </form>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {# ---------- unit mode ---------- #}
+    {% if p.unit %}
+    <section class="block">
+      <h4>Unit {{ p.unit.key }}</h4>
+      <div class="row-between">
+        <span>Mode: <span class="mode mode-{{ p.unit.mode|lower|replace(' ', '-') }}">{{ p.unit.mode }}</span>
+          {% if p.needs_unit_down %}<span class="muted small"> · this permit needs the unit down</span>{% endif %}</span>
+        {% if can_act and p.status not in ('closed', 'cancelled') %}
+        <form class="inline" hx-post="/permits/{{ p.id }}/unit-mode" hx-target="#drawer">
+          <select name="mode" aria-label="Unit mode">
+            {% for m in unit_modes %}<option {% if m == p.unit.mode %}selected{% endif %}>{{ m }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm btn-ghost">Set</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ---------- isolations (LOTO) ---------- #}
+    {% set isos = p.isolations %}
+    {% if isos or iso_edit or (p.ptype and p.ptype.isolation_required) %}
+    <section class="block">
+      <h4>Isolations <span class="muted small">(lock-out tag-out)</span></h4>
+      {% if isos %}
+      <table class="mini">
+        <thead><tr><th>Point</th><th>Lock</th><th>Applied</th><th>Verified</th><th>Removed</th></tr></thead>
+        <tbody>
+        {% for i in isos %}
+        <tr>
+          <td>{{ i.point }}</td>
+          <td class="mono">{{ i.lock_no }}</td>
+          <td>{% if i.applied_at %}<span class="ok-text">✓</span> <span class="mono small">{{ i.applied_at|dt }}</span>
+              {% elif can_act and iso_edit %}<button class="btn btn-xs" hx-post="/permits/{{ p.id }}/isolations/{{ i.id }}/apply" hx-target="#drawer">Apply</button>
+              {% else %}-{% endif %}</td>
+          <td>{% if i.verified_at %}<span class="ok-text">✓</span> <span class="mono small">{{ i.verified_at|dt }}</span>
+              {% elif can_act and iso_edit and i.applied_at %}<button class="btn btn-xs" hx-post="/permits/{{ p.id }}/isolations/{{ i.id }}/verify" hx-target="#drawer"
+                  {% if i.applied_by == user.id %}disabled title="A second person must verify"{% endif %}>Verify</button>
+              {% else %}-{% endif %}</td>
+          <td>{% if i.removed_at %}<span class="mono small">{{ i.removed_at|dt }}</span>
+              {% elif can_act and iso_remove and i.applied_at %}<button class="btn btn-xs btn-ghost" hx-post="/permits/{{ p.id }}/isolations/{{ i.id }}/remove" hx-target="#drawer">Remove</button>
+              {% else %}-{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No isolation points yet.</p>
+      {% endif %}
+      {% if can_act and iso_edit %}
+      <form class="add-row" hx-post="/permits/{{ p.id }}/isolations" hx-target="#drawer">
+        <select name="equipment_id" aria-label="Equipment">
+          <option value="">Equipment (optional)</option>
+          {% for e in plant_equipment %}<option value="{{ e.id }}">{{ e.tag }}</option>{% endfor %}
+        </select>
+        <input name="point" placeholder="Isolation point, e.g. FG ESV closed" aria-label="Isolation point">
+        <input name="lock_no" placeholder="Lock no." aria-label="Lock number" class="short">
+        <button class="btn btn-sm btn-ghost">Add</button>
+      </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ---------- gas tests ---------- #}
+    {% if p.gas_test_required or p.gas_tests %}
+    <section class="block">
+      <h4>Gas tests</h4>
+      {% if gas_latest %}
+        {% set still_valid = gas_latest.passed and gas_valid_until(gas_latest) > now %}
+        <p class="small">Latest: <span class="{{ 'ok-text' if still_valid else 'bad-text' }}">
+          {{ 'Pass, valid to ' ~ (gas_valid_until(gas_latest)|dt) if still_valid else ('Expired' if gas_latest.passed else 'FAILED') }}</span></p>
+      {% endif %}
+      {% if p.gas_tests %}
+      <table class="mini">
+        <thead><tr><th>Time</th><th>O2 %</th><th>LEL %</th><th>H2S ppm</th><th>CO ppm</th><th>Result</th></tr></thead>
+        <tbody>
+        {% for t in p.gas_tests|sort(attribute='id', reverse=True) %}
+        <tr>
+          <td class="mono small">{{ t.at|dt }}</td>
+          <td class="mono">{{ t.o2 }}</td><td class="mono">{{ t.lel }}</td><td class="mono">{{ t.h2s }}</td><td class="mono">{{ t.co }}</td>
+          <td>{% if t.passed %}<span class="ok-text">Pass</span>{% else %}<span class="bad-text">Fail</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      {% if can_act and gas_open %}
+      <form class="add-row" hx-post="/permits/{{ p.id }}/gas-tests" hx-target="#drawer">
+        <input name="o2" inputmode="decimal" placeholder="O2 %" aria-label="Oxygen percent" class="short">
+        <input name="lel" inputmode="decimal" placeholder="LEL %" aria-label="LEL percent" class="short">
+        <input name="h2s" inputmode="decimal" placeholder="H2S" aria-label="H2S ppm" class="short">
+        <input name="co" inputmode="decimal" placeholder="CO" aria-label="CO ppm" class="short">
+        <input name="test_point" placeholder="Test point" aria-label="Test point">
+        <button class="btn btn-sm btn-ghost">Record</button>
+      </form>
+      <p class="hint">Limits: O2 {{ limits.O2_MIN }} to {{ limits.O2_MAX }}%, LEL ≤ {{ limits.LEL_MAX|int }}% ({{ limits.LEL_MAX_HOT|int }}% for hot work), H2S ≤ {{ limits.H2S_MAX|int }} ppm, CO ≤ {{ limits.CO_MAX|int }} ppm. A pass is valid {{ limits.VALID_HOURS }} h. The system decides pass or fail.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ---------- facts ---------- #}
+    <details class="block">
+      <summary><h4>Permit details</h4></summary>
+      <dl class="facts">
+        <div><dt>Equipment</dt><dd>{% if p.equipment %}<span class="mono">{{ p.equipment.tag }}</span><br><span class="muted">{{ p.equipment.description }}</span>{% elif p.tag %}<span class="mono">{{ p.tag }}</span> <span class="muted">(not in register)</span>{% else %}-{% endif %}</dd></div>
+        <div><dt>User department</dt><dd>{{ p.department }}</dd></div>
+        <div><dt>Location</dt><dd>{{ p.location or '-' }}</dd></div>
+        <div><dt>Permit holder</dt><dd>{{ p.holder or '-' }}</dd></div>
+        <div><dt>Issuer</dt><dd>{{ p.issuer or '-' }}</dd></div>
+        <div><dt>Raised by</dt><dd>{{ p.creator.full_name if p.creator else '-' }}</dd></div>
+        <div><dt>Opened</dt><dd class="mono">{{ p.opened_at|dt }}</dd></div>
+        <div><dt>Closed</dt><dd class="mono">{{ p.closed_at|dt }}</dd></div>
+        <div><dt>Unit must be down</dt><dd>{{ 'Yes' if p.needs_unit_down else 'No' }}</dd></div>
+        <div><dt>Gas test required</dt><dd>{{ 'Yes' if p.gas_test_required else 'No' }}</dd></div>
+        <div><dt>CO2 system inhibited</dt><dd>{{ 'Yes' if p.co2_inhibited else 'No' }}</dd></div>
+      </dl>
+      {% if p.remark %}<p><strong>Remark:</strong> {{ p.remark }}</p>{% endif %}
+    </details>
 
     {% if p.equipment %}
-    <h4>Earlier permits on {{ p.equipment.tag }}</h4>
-    {% if history %}
-    <ol class="timeline">
-      {% for h in history %}
-      <li class="clickable" hx-get="/permits/{{ h.id }}" hx-target="#drawer">
-        <span class="mono">{{ h.opened_at|dt }}</span> <strong class="mono">{{ h.code }}</strong>
-        <span class="pill pill-{{ h.status }}">{{ h.status }}</span><br>
-        <span class="muted">{{ h.job }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-    {% else %}
-    <p class="muted">No earlier permits on this equipment.</p>
-    {% endif %}
+    <section class="block">
+      <h4>Earlier permits on {{ p.equipment.tag }}</h4>
+      {% if history %}
+      <ol class="timeline">
+        {% for h in history %}
+        <li class="clickable" hx-get="/permits/{{ h.id }}" hx-target="#drawer">
+          <span class="mono">{{ h.opened_at|dt }}</span> <strong class="mono">{{ h.code }}</strong>
+          <span class="pill pill-{{ h.status }}">{{ h.status }}</span><br>
+          <span class="muted">{{ h.job }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="muted">No earlier permits on this equipment.</p>
+      {% endif %}
+    </section>
     {% endif %}
 
-    <h4>History</h4>
-    <ol class="timeline">
-      {% for e in p.events|sort(attribute='at', reverse=True) %}
-      <li><span class="mono">{{ e.at|dt }}</span> <strong>{{ e.sign|title }}</strong>{% if e.user %} by {{ e.user.full_name }}{% endif %} <span class="muted">{{ e.remark }}</span></li>
-      {% endfor %}
-    </ol>
+    {# ---------- audit trail ---------- #}
+    <section class="block">
+      <div class="row-between">
+        <h4>Audit trail</h4>
+        {% if chain.ok %}
+        <span class="seal seal-ok" title="Each entry carries a SHA-256 seal linked to the one before. Any later change to a past entry breaks the chain.">
+          ✓ Sealed · {{ chain.sealed }}/{{ chain.total }}</span>
+        {% else %}
+        <span class="seal seal-bad" title="A past entry was changed after it was written.">✕ Chain broken at entry {{ chain.broken_at.id }}</span>
+        {% endif %}
+      </div>
+      <ol class="timeline">
+        {% for e in p.events|sort(attribute='id', reverse=True) %}
+        <li{% if not chain.ok and chain.broken_at.id == e.id %} class="is-broken"{% endif %}>
+          <span class="mono">{{ e.at|dt }}</span> <strong>{{ e.sign|capitalize }}</strong>{% if e.user %} by {{ e.user.full_name }}{% endif %}
+          <span class="muted">{{ e.remark }}</span>
+          {% if e.hash %}<span class="hash mono" title="{{ e.hash }}">#{{ e.hash[:8] }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
   </div>
 
   <footer class="drawer-foot">
-    <button type="button" class="btn btn-ghost" onclick="closeDrawer()">Close</button>
-    {% if user.role in ('admin', 'lead') %}
-    <button type="button" class="btn" hx-get="/permits/{{ p.id }}/edit" hx-target="#drawer">Edit permit</button>
+    <button type="button" class="btn btn-ghost" data-action="close-drawer">Close</button>
+    {% if can_act and editable %}
+    <button type="button" class="btn btn-ghost" hx-get="/permits/{{ p.id }}/edit" hx-target="#drawer">Edit details</button>
     {% endif %}
   </footer>
 </aside>

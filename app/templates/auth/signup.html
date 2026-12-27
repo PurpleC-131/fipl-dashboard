@@ -7,6 +7,7 @@
 <p class="muted">An admin must approve your account before you can see the dashboard.</p>
 {% endif %}
 <form method="post" action="/signup" class="auth-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label class="field{% if errors.full_name %} has-error{% endif %}"><span>Full name</span>
     <input name="full_name" value="{{ v.full_name or '' }}" autocomplete="name" required>
     {% if errors.full_name %}<em>{{ errors.full_name }}</em>{% endif %}</label>

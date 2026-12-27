@@ -6,3 +6,4 @@ uploads/
 data/raw/*.csv
 data/train.csv
 models/*.joblib
+anchors.txt

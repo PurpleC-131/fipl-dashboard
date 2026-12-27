@@ -1,6 +1,7 @@
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.security import csrf_token
 from app.services.authz import auth_state
 from app.services.permits import is_overdue
 from app.timeutil import to_plant
@@ -15,7 +16,8 @@ def page_context(request: Request) -> dict:
     """Added to every template: who is signed in, and a way to show one-time messages."""
     def pop_flash():
         return request.session.pop("flash", None) if "session" in request.scope else None
-    return {"user": getattr(request.state, "user", None), "pop_flash": pop_flash}
+    return {"user": getattr(request.state, "user", None), "pop_flash": pop_flash,
+            "csrf_token": lambda: csrf_token(request)}
 
 
 templates = Jinja2Templates(directory="app/templates", context_processors=[page_context])

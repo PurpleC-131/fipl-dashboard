@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set labels = {'login_ok': 'Signed in', 'login_fail': 'Wrong password', 'lockout': 'Locked out (5 failures)',
+                 'locked_attempt': 'Tried while locked', 'csrf_block': 'Blocked request (no valid token)',
+                 'signup': 'Account created'} %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Administer</p>
+    <h2>Audit</h2>
+    <p class="muted">Proof that permit history has not been changed, and a log of who tried to get in.</p>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="kpi"><span class="kpi-label">Permit histories</span><span class="kpi-value">{{ chains|length }}</span></div>
+  <div class="kpi"><span class="kpi-label">Sealed entries</span><span class="kpi-value">{{ sealed }}</span></div>
+  <div class="kpi{% if broken %} kpi-alert{% endif %}"><span class="kpi-label">Broken chains</span><span class="kpi-value">{{ broken|length }}</span></div>
+  <div class="kpi{% if fails %} kpi-alert{% endif %}"><span class="kpi-label">Blocked or failed (last 50)</span><span class="kpi-value">{{ fails }}</span></div>
+</section>
+
+{% if broken %}
+<div class="notice notice-bad">
+  <strong>History has been changed after it was written:</strong>
+  {% for p, c in broken %}<span class="mono">{{ p.code }}</span> (entry {{ c.broken_at.id }}){% if not loop.last %}, {% endif %}{% endfor %}.
+  Do not edit anything else. Report it and compare against your last anchor.
+</div>
+{% else %}
+<div class="notice notice-ok">Every permit history checks out: each entry's signed seal matches, in order.</div>
+{% endif %}
+
+<div class="audit-grid">
+  <section class="panel">
+    <h3>Daily anchor</h3>
+    <p class="muted">One line that fingerprints every permit history right now. Keep it <strong>outside</strong> this system: WhatsApp it to yourself, email it, or print it. Pasting it back later proves nothing before that moment was changed, even by someone with full server access.</p>
+    <form method="post" action="/audit/anchor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn">Create anchor</button>
+    </form>
+    {% if anchor %}
+    <div class="anchor-box">
+      <code id="anchor-line" class="mono">{{ anchor }}</code>
+      <button type="button" class="btn btn-sm btn-ghost" data-action="copy" data-target="anchor-line">Copy</button>
+    </div>
+    {% endif %}
+
+    <h3 class="mt-4">Check an old anchor</h3>
+    <form method="post" action="/audit/check" class="add-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="line" value="{{ pasted }}" placeholder="FIPL-ANCHOR 2026-12-22T05:00:00Z 14 9f3c..." aria-label="Anchor line" class="mono">
+      <button class="btn btn-sm btn-ghost">Check</button>
+    </form>
+    {% if check %}
+    <div class="notice notice-{{ 'ok' if check[0] else 'bad' }}">{{ check[1] }}</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h3>Security log</h3>
+    <p class="muted">Last 50 sign-ins, failures, lockouts and blocked requests.</p>
+    {% if events %}
+    <table class="mini">
+      <thead><tr><th>Time</th><th>Event</th><th>Email</th><th>From</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+      <tr>
+        <td class="mono small">{{ e.at|dt }}</td>
+        <td><span class="sec sec-{{ e.kind }}">{{ labels.get(e.kind, e.kind) }}</span>{% if e.detail %}<br><span class="muted small">{{ e.detail }}</span>{% endif %}</td>
+        <td>{{ e.email or '-' }}</td>
+        <td class="mono small">{{ e.ip }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Nothing logged yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

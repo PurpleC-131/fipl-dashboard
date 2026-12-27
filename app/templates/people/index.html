@@ -29,6 +29,7 @@
 
         <td class="role-cell">
           <form method="post" action="/people/{{ person.id }}/role" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="role" aria-label="Role for {{ person.full_name }}">
               {% for r in roles %}<option value="{{ r }}" {% if person.role == r %}selected{% endif %}>{{ r|title }}</option>{% endfor %}
             </select>
@@ -48,6 +49,7 @@
               <span class="auth-when mono">{% if st == 'revoked' %}revoked{% elif st == 'expired' %}expired {{ a.valid_until|date }}{% else %}to {{ a.valid_until|date }}{% endif %}</span>
               {% if st in ('live', 'expiring') %}
               <form method="post" action="/people/authorisations/{{ a.id }}/revoke" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="link-btn" aria-label="Revoke">Revoke</button>
               </form>
               {% endif %}
@@ -61,6 +63,7 @@
           <details class="add-auth">
             <summary>Add authorisation</summary>
             <form method="post" action="/people/{{ person.id }}/authorise" class="auth-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <select name="type_code" aria-label="Permit type" required>
                 <option value="">Permit type</option>
                 {% for t in types %}<option value="{{ t.code }}">{{ t.label }}</option>{% endfor %}

@@ -1,11 +1,11 @@
-<div class="drawer-backdrop" onclick="closeDrawer()"></div>
+<div class="drawer-backdrop" data-action="close-drawer"></div>
 <aside class="drawer" role="dialog" aria-modal="true" aria-label="{% if permit %}Edit permit{% else %}Raise a permit{% endif %}">
   <header class="drawer-head">
     <div>
       <p class="eyebrow">{% if permit %}Edit permit{% else %}New permit{% endif %}</p>
       <h3>{% if permit %}<span class="mono">{{ permit.code }}</span>{% else %}Raise a permit{% endif %}</h3>
     </div>
-    <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Close">&times;</button>
+    <button type="button" class="icon-btn" data-action="close-drawer" aria-label="Close">&times;</button>
   </header>
 
   <form class="drawer-form"
@@ -117,22 +117,12 @@
       </div>
       <p class="hint">Types marked "gas test" always require one, even if the box is unticked.</p>
 
-      {% if permit %}
-      <label class="field">
-        <span>Status (temporary: Phase 5 replaces this with the sign-off chain)</span>
-        <select name="status">
-          {% for s in statuses %}
-          <option value="{{ s }}" {% if v.status == s %}selected{% endif %}>{{ s|title }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      {% endif %}
 
       <label class="field"><span>Remark</span><textarea name="remark" rows="2">{{ v.remark or '' }}</textarea></label>
     </div>
 
     <footer class="drawer-foot">
-      <button type="button" class="btn btn-ghost" onclick="closeDrawer()">Cancel</button>
+      <button type="button" class="btn btn-ghost" data-action="close-drawer">Cancel</button>
       <button type="submit" class="btn"><span class="spin" aria-hidden="true"></span>{% if permit %}Save changes{% else %}Raise permit{% endif %}</button>
     </footer>
   </form>

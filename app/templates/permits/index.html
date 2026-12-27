@@ -54,15 +54,4 @@
 
 <div id="drawer"></div>
 
-<script>
-  function closeDrawer() { document.getElementById("drawer").innerHTML = ""; }
-  function usePermitType(code) {
-    const select = document.querySelector("select[name='type']");
-    if (!select) return;
-    select.value = code;
-    select.classList.add("just-set");
-    setTimeout(() => select.classList.remove("just-set"), 900);
-  }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
-</script>
 {% endblock %}

@@ -161,6 +161,8 @@ class PermitEvent(SQLModel, table=True):
     status: str
     sign: str = ""                                               # raise, isolate, issue, accept, handback, close, edit
     remark: str = ""
+    prev_hash: Optional[str] = None                              # hash of the event before this one
+    hash: Optional[str] = None                                   # seals this event and everything before it
 
     permit: Optional[Permit] = Relationship(back_populates="events")
     user: Optional[User] = Relationship()
@@ -242,3 +244,14 @@ class SafetyEvent(SQLModel, table=True):
     location: str = ""
     description: str
     action: str = ""
+
+
+class SecurityEvent(SQLModel, table=True):
+    """Phase 5.5: sign-ins, failures, lockouts and blocked requests. Read on the Audit page."""
+    __tablename__ = "security_event"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    at: datetime = Field(default_factory=now, index=True)
+    kind: str = Field(index=True)
+    email: str = ""
+    ip: str = ""
+    detail: str = ""

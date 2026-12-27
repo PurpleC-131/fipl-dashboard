@@ -5,6 +5,7 @@ from sqlmodel import Session, func, select
 from app.auth import hash_password, verify_password
 from app.db import get_session
 from app.models import User
+from app.security import lock_remaining, log_event, record_failure, record_success
 from app.templating import templates
 
 router = APIRouter(tags=["auth"])
@@ -31,13 +32,28 @@ def login_page(request: Request):
 def login(request: Request, email: str = Form(""), password: str = Form(""),
           session: Session = Depends(get_session)):
     email = email.strip().lower()
+
+    def refuse(message, status=400):
+        return templates.TemplateResponse(request, "auth/login.html", {
+            "title": "Sign in | FIPL Dashboard", "email": email, "error": message,
+        }, status_code=status)
+
+    wait = lock_remaining(email)
+    if wait:
+        # Do not even check the password while locked, so guessing gains nothing
+        log_event(session, request, "locked_attempt", email)
+        return refuse(f"Too many failed attempts. Try again in {wait // 60 + 1} minute(s).", 429)
+
     user = session.exec(select(User).where(User.email == email)).first()
     if user is None or not verify_password(user.password_hash, password):
+        locked = record_failure(email)
+        log_event(session, request, "lockout" if locked else "login_fail", email)
+        if locked:
+            return refuse("Too many failed attempts. This account is locked for 15 minutes.", 429)
         # Same message either way, so nobody can test which emails exist
-        return templates.TemplateResponse(request, "auth/login.html", {
-            "title": "Sign in | FIPL Dashboard", "email": email,
-            "error": "Email or password is incorrect.",
-        }, status_code=400)
+        return refuse("Email or password is incorrect.")
+    record_success(email)
+    log_event(session, request, "login_ok", email)
     sign_in(request, user)
     return go("/")
 
@@ -78,6 +94,7 @@ def signup(request: Request, full_name: str = Form(""), email: str = Form(""),
     session.add(user)
     session.commit()
     session.refresh(user)
+    log_event(session, request, "signup", email, "first account: admin" if first else "awaiting approval")
     sign_in(request, user)
     return go("/")
 
