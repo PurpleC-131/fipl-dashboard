@@ -4,6 +4,7 @@ from sqlmodel import Session, select
 from app.auth import can_edit, can_view
 from app.db import get_session
 from app.models import Equipment, GasTest, Isolation, Permit, Plant, User
+from app.services import emissions as em
 from app.services import gas
 from app.services.audit import append_event, verify_chain
 from app.services.codes import next_code
@@ -70,6 +71,7 @@ def detail_drawer(request, session, permit, user, notice=None):
         "gas_open": permit.status in GAS_TEST_OPEN,
         "unit_modes": UNIT_MODES, "unit_down_modes": UNIT_DOWN_MODES,
         "plant_equipment": plant_equipment, "notice": notice,
+        "em": em, "em_open": permit.status in ("issued", "active", "suspended", "handback", "closed"),
     })
 
 

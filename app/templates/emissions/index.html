@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Operate</p>
+    <h2>Emissions ledger</h2>
+    <p class="muted">{% if current %}<strong>{{ current.name }} only.</strong> {% endif %}Every purge, vent and blowdown, recorded against the permit that caused it. Methane counts {{ gwp }} times CO₂ over 100 years.</p>
+  </div>
+  <div class="em-toolbar">
+    {# Plain links: one click applies the filter, and the address bar always matches what you see #}
+    <nav class="chips" aria-label="Plant">
+      <a class="chip{% if not plant %} is-on{% endif %}" href="/emissions"><span>All plants</span></a>
+      {% for pl in plants %}
+      <a class="chip{% if plant == pl.id|string %} is-on{% endif %}" href="/emissions?plant={{ pl.id }}"><span>{{ pl.name }}</span></a>
+      {% endfor %}
+    </nav>
+    <a class="btn btn-sm" href="/emissions/export.csv{% if plant %}?plant={{ plant }}{% endif %}">Export CSV{% if current %} ({{ current.name }}){% endif %}</a>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="kpi"><span class="kpi-label">Methane this month</span>
+    <span class="kpi-value">{{ '{:,.0f}'.format(s.this_month.ch4) }}<small>kg</small></span></div>
+  <div class="kpi"><span class="kpi-label">CO₂e this month</span>
+    <span class="kpi-value">{{ '{:,.1f}'.format(s.this_month.co2e / 1000) }}<small>t</small></span></div>
+  <div class="kpi"><span class="kpi-label">Releases this month</span>
+    <span class="kpi-value">{{ s.this_month.n }}</span></div>
+  <div class="kpi"><span class="kpi-label">Vented share of CO₂e</span>
+    <span class="kpi-value">{{ '%.0f'|format(s.vented_share * 100) }}<small>%</small></span></div>
+  <div class="kpi{% if awaiting %} kpi-alert{% endif %}"><span class="kpi-label">Permits not yet recorded</span>
+    <span class="kpi-value">{{ awaiting|length }}</span></div>
+</section>
+
+{% if awaiting %}
+<div class="notice notice-warn">
+  <strong>Gas-releasing work with no ledger entry:</strong>
+  {% for p in awaiting %}<a class="mono" href="/permits?q={{ p.code }}">{{ p.code }}</a> ({{ p.status }}){% if not loop.last %}, {% endif %}{% endfor %}.
+  These permits cannot close until the release is recorded.
+</div>
+{% endif %}
+
+<div class="em-grid">
+  <section class="panel">
+    <h3>CO₂e by month</h3>
+    {% if s.months %}
+    <ul class="bars">
+      {% for m, d in s.months %}
+      <li>
+        <span class="mono small">{{ m }}</span>
+        <span class="bar" title="Vented {{ '{:,.0f}'.format(d.vented) }} kg, flared {{ '{:,.0f}'.format(d.flared) }} kg">
+          <span class="vented" style="width: {{ (d.vented / s.peak * 100)|round(1) }}%"></span>
+          <span class="flared" style="width: {{ (d.flared / s.peak * 100)|round(1) }}%"></span>
+        </span>
+        <span class="mono small num">{{ '{:,.1f}'.format(d.co2e / 1000) }} t · {{ d.n }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="legend"><span><i class="vented"></i>Vented to air</span><span><i class="flared"></i>Flared</span><span>t CO₂e · releases</span></div>
+    {% else %}
+    <p class="muted">No releases recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h3>Biggest sources</h3>
+    {% if s.top %}
+    <table class="mini">
+      <thead><tr><th>Equipment</th><th class="num">Releases</th><th class="num">t CO₂e</th></tr></thead>
+      <tbody>
+      {% for key, d in s.top %}
+      <tr><td class="mono">{{ key }}</td><td class="num">{{ d.n }}</td><td class="num mono">{{ '{:,.2f}'.format(d.co2e / 1000) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <h3 class="mt-4">By type</h3>
+    <table class="mini">
+      <tbody>
+      {% for k, v in s.by_source if k != 'none' %}
+      <tr><td>{{ sources[k] }}</td><td class="num mono">{{ '{:,.2f}'.format(v / 1000) }} t</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Nothing yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel mt-4">
+  <h3>All records</h3>
+  {% if s.rows %}
+  <div class="table-wrap">
+  <table class="mini">
+    <thead><tr><th>Released</th><th>Plant</th><th>Equipment</th><th>Permit</th><th>Release</th><th>Method</th>
+      <th class="num">Sm³</th><th class="num">CH₄ kg</th><th class="num">CO₂e kg</th></tr></thead>
+    <tbody>
+    {% for e in s.rows %}
+    <tr title="{{ e.calc_note }}">
+      <td class="mono small">{{ e.released_at|dt }}</td>
+      <td>{{ e.plant.name }}</td>
+      <td class="mono small">{{ e.equipment.tag if e.equipment else (e.unit.key if e.unit else '-') }}</td>
+      <td>{% if e.permit %}<a class="mono small" hx-get="/permits/{{ e.permit.id }}" hx-target="#drawer" href="#">{{ e.permit.code }}</a>{% else %}-{% endif %}</td>
+      <td>{{ sources[e.source] }}{% if e.source != 'none' %} <span class="muted small">· {{ e.disposal }}</span>{% endif %}</td>
+      <td class="small">{{ e.method }}</td>
+      <td class="num mono">{{ '%.1f'|format(e.volume_sm3) }}</td>
+      <td class="num mono">{{ '%.1f'|format(e.ch4_kg) }}</td>
+      <td class="num mono">{{ '{:,.0f}'.format(e.co2e_kg) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No releases recorded yet. Releases are recorded from the permit drawer.</p>
+  {% endif %}
+  <p class="em-note">Standard conditions 15 °C, 101.325 kPa. Methane density 0.6785 kg/Sm³. GWP100 for methane {{ gwp }} (IPCC AR6).
+    Flares assumed 98% efficient. Ethane and heavier hydrocarbons, and CO₂ already in the gas, are not counted, so figures are slightly low.
+    Hover a row to see its full calculation. Prototype: figures are for demonstration until checked against FIPL gas analysis and meters.</p>
+</section>
+<div id="drawer"></div>
+{% endblock %}

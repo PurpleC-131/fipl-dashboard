@@ -1,0 +1,11 @@
+{% if problems %}
+<p class="em-preview bad-text">{{ problems|join(' ') }}</p>
+{% elif v %}
+<p class="em-preview">
+  {% if v.source == 'none' %}No release: nothing is added to the ledger totals.
+  {% else %}<strong class="mono">{{ '%.1f'|format(v.volume_sm3) }} Sm³</strong> →
+  <strong class="mono">{{ '%.1f'|format(v.ch4_kg) }} kg CH₄</strong> →
+  <strong class="mono">{{ '{:,.0f}'.format(v.co2e_kg) }} kg CO₂e</strong>
+  <br><span class="muted small">{{ v.calc_note }}</span>{% endif %}
+</p>
+{% endif %}

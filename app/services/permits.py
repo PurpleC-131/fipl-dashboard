@@ -105,6 +105,7 @@ def read_form(form) -> dict:
         "needs_unit_down": form.get("needs_unit_down") == "on",
         "gas_test_required": form.get("gas_test_required") == "on",
         "co2_inhibited": form.get("co2_inhibited") == "on",
+        "releases_gas": form.get("releases_gas") == "on",
         "status": text("status") or None,
     }
 
@@ -154,4 +155,8 @@ def apply_rules(session: Session, data: dict) -> dict:
         data["valid_until"] = data["opened_at"] + timedelta(hours=ptype.validity_hours)
     if data["equipment_id"] and not data["unit_id"]:
         data["unit_id"] = session.get(Equipment, data["equipment_id"]).unit_id
+    # Purge, vent or blowdown in the job description: the permit must record how much gas went out
+    from app.services.emissions import mentions_release
+    if mentions_release(data.get("job", "")):
+        data["releases_gas"] = True
     return data

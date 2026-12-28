@@ -47,6 +47,18 @@
     }
   });
 
+  // Emissions form: show pipe fields or measured-volume field; hide gas fields for "no release".
+  function syncEmissionForm(form) {
+    const method = form.querySelector("[name=method]");
+    const source = form.querySelector("[name=source]");
+    form.dataset.method = method ? method.value : "calculated";
+    form.dataset.none = source && source.value === "none" ? "1" : "";
+  }
+  document.addEventListener("change", (e) => {
+    const form = e.target.closest(".em-form");
+    if (form) syncEmissionForm(form);
+  });
+
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   document.addEventListener("htmx:responseError", (e) => {

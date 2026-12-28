@@ -114,6 +114,7 @@
         <label><input type="checkbox" name="needs_unit_down" {% if v.needs_unit_down %}checked{% endif %}> Unit must be down</label>
         <label><input type="checkbox" name="gas_test_required" {% if v.gas_test_required %}checked{% endif %}> Gas test required</label>
         <label><input type="checkbox" name="co2_inhibited" {% if v.co2_inhibited %}checked{% endif %}> CO2 system inhibited</label>
+        <label title="Ticked automatically if the job mentions purging, venting or blowdown"><input type="checkbox" name="releases_gas" {% if v.releases_gas %}checked{% endif %}> Work will purge, vent or blow down gas</label>
       </div>
       <p class="hint">Types marked "gas test" always require one, even if the box is unticked.</p>
 

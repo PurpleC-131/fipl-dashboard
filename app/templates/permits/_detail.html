@@ -171,6 +171,73 @@
     </section>
     {% endif %}
 
+
+    {# ---------- emissions ledger ---------- #}
+    {% if p.releases_gas or p.emissions %}
+    <section class="block">
+      <div class="row-between">
+        <h4>Gas released by this work</h4>
+        {% set total = p.emissions|sum(attribute='co2e_kg') %}
+        {% if p.emissions %}<span class="mono small">{{ '{:,.0f}'.format(total) }} kg CO₂e</span>
+        {% else %}<span class="pill pill-overdue">not recorded</span>{% endif %}
+      </div>
+      {% if p.emissions %}
+      <table class="mini">
+        <thead><tr><th>When</th><th>Release</th><th>Sm³</th><th>CH₄ kg</th><th>CO₂e kg</th></tr></thead>
+        <tbody>
+        {% for e in p.emissions|sort(attribute='id') %}
+        <tr title="{{ e.calc_note }}">
+          <td class="mono small">{{ e.released_at|dt }}</td>
+          <td>{{ em.SOURCES[e.source] }}{% if e.source != 'none' %}<br><span class="muted small">{{ em.DISPOSALS[e.disposal] }} · {{ e.method }}</span>{% endif %}</td>
+          <td class="mono">{{ '%.1f'|format(e.volume_sm3) }}</td>
+          <td class="mono">{{ '%.1f'|format(e.ch4_kg) }}</td>
+          <td class="mono">{{ '{:,.0f}'.format(e.co2e_kg) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      {% if can_act and em_open %}
+      <form class="em-form" data-method="calculated" hx-post="/permits/{{ p.id }}/emissions" hx-target="#drawer">
+        <div class="em-row">
+          <select name="source" aria-label="Type of release">
+            {% for k, label in em.SOURCES.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+          <select name="disposal" aria-label="Vented or flared" class="em-gas">
+            {% for k, label in em.DISPOSALS.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+          <select name="method" aria-label="How the volume was found" class="em-gas">
+            <option value="calculated">Calculate from pipe</option>
+            <option value="measured">Measured volume</option>
+          </select>
+        </div>
+        <div class="em-row em-calc em-gas">
+          <input name="diameter_mm" inputmode="decimal" placeholder="Pipe ID mm" aria-label="Pipe inside diameter in mm">
+          <input name="length_m" inputmode="decimal" placeholder="Length m" aria-label="Pipe length in m">
+          <input name="pressure_barg" inputmode="decimal" placeholder="Pressure barg" aria-label="Pressure before release in barg">
+          <input name="temp_c" inputmode="decimal" placeholder="Temp °C (30)" aria-label="Gas temperature in C">
+          <input name="z" inputmode="decimal" placeholder="Z (1.0)" aria-label="Compressibility factor Z" class="short">
+        </div>
+        <div class="em-row em-meas em-gas">
+          <input name="volume_sm3" inputmode="decimal" placeholder="Measured volume Sm³" aria-label="Measured volume in standard m3">
+        </div>
+        <div class="em-row">
+          <input name="ch4_pct" inputmode="decimal" placeholder="CH₄ % (90)" aria-label="Methane content percent" class="short em-gas">
+          <input type="datetime-local" name="released_at" aria-label="When the release happened">
+          <input name="evidence" placeholder="Evidence: meter reading, P&ID, log ref" aria-label="Evidence">
+        </div>
+        <div hx-post="/permits/{{ p.id }}/emissions/preview" hx-trigger="input from:closest form delay:400ms, change from:closest form"
+             hx-include="closest form" hx-target="this" hx-swap="innerHTML" class="em-preview-box">
+          <p class="hint">Fill in the pipe figures to see the methane and CO₂e before saving.</p>
+        </div>
+        <div class="gate-foot"><button class="btn btn-sm">Record in ledger</button></div>
+      </form>
+      {% elif p.releases_gas and not p.emissions %}
+      <p class="muted small">Recorded once the permit is issued and work has started.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {# ---------- facts ---------- #}
     <details class="block">
       <summary><h4>Permit details</h4></summary>
@@ -186,6 +253,7 @@
         <div><dt>Unit must be down</dt><dd>{{ 'Yes' if p.needs_unit_down else 'No' }}</dd></div>
         <div><dt>Gas test required</dt><dd>{{ 'Yes' if p.gas_test_required else 'No' }}</dd></div>
         <div><dt>CO2 system inhibited</dt><dd>{{ 'Yes' if p.co2_inhibited else 'No' }}</dd></div>
+        <div><dt>Releases gas</dt><dd>{{ 'Yes' if p.releases_gas else 'No' }}</dd></div>
       </dl>
       {% if p.remark %}<p><strong>Remark:</strong> {{ p.remark }}</p>{% endif %}
     </details>

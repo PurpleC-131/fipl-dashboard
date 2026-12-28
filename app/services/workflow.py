@@ -151,8 +151,13 @@ def checks_for(key: str, session: Session, permit: Permit, user: User) -> list:
         return checks
     if key == "close":
         still_on = [i.point for i in permit.isolations if i.applied_at and not i.removed_at]
-        return [_authorised(session, user, permit, "issue"),
-                Check("All isolations removed and locks returned", not still_on, ", ".join(still_on))]
+        checks = [_authorised(session, user, permit, "issue"),
+                  Check("All isolations removed and locks returned", not still_on, ", ".join(still_on))]
+        if permit.releases_gas:
+            ok = bool(permit.emissions)
+            checks.append(Check("Gas released by this work is recorded in the emissions ledger", ok,
+                                "" if ok else "Record the volume below, or declare that no release occurred"))
+        return checks
     if key == "revalidate":
         window = permit.valid_until is None or permit.valid_until - now() <= timedelta(hours=REVALIDATE_WINDOW_HOURS)
         return [_authorised(session, user, permit, "issue"),

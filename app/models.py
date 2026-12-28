@@ -136,6 +136,7 @@ class Permit(SQLModel, table=True):
     needs_unit_down: bool = False
     gas_test_required: bool = False
     co2_inhibited: bool = False
+    releases_gas: bool = False                                   # work will purge, vent or blow down gas
     remark: str = ""
     created_by: Optional[int] = Field(default=None, foreign_key="users.id")
 
@@ -148,6 +149,7 @@ class Permit(SQLModel, table=True):
     isolations: list["Isolation"] = Relationship(back_populates="permit")
     gas_tests: list["GasTest"] = Relationship(back_populates="permit")
     photos: list["Photo"] = Relationship(back_populates="permit")
+    emissions: list["EmissionEvent"] = Relationship(back_populates="permit")
 
 
 class PermitEvent(SQLModel, table=True):
@@ -255,3 +257,35 @@ class SecurityEvent(SQLModel, table=True):
     email: str = ""
     ip: str = ""
     detail: str = ""
+
+
+class EmissionEvent(SQLModel, table=True):
+    """One gas release: a purge, vent, blowdown or flare, usually caused by permitted work."""
+    __tablename__ = "emission_event"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    permit_id: Optional[int] = Field(default=None, foreign_key="permit.id", index=True)
+    plant_id: int = Field(foreign_key="plant.id", index=True)
+    unit_id: Optional[int] = Field(default=None, foreign_key="unit.id")
+    equipment_id: Optional[int] = Field(default=None, foreign_key="equipment.id")
+
+    released_at: datetime = Field(default_factory=now, index=True)
+    source: str = "purge"              # purge, vent, blowdown, depressurise, leak, none
+    disposal: str = "vented"           # vented (straight to air) or flared (burned)
+    method: str = "calculated"         # measured, calculated, none
+
+    volume_sm3: float = 0.0            # standard m3 (15 C, 101.325 kPa)
+    ch4_fraction: float = 0.90         # methane share of the gas, by volume
+    ch4_kg: float = 0.0
+    co2_kg: float = 0.0                # from burning, if flared
+    co2e_kg: float = 0.0
+    calc_note: str = ""                # the working, so anyone can check it
+
+    evidence: str = ""
+    recorded_by: Optional[int] = Field(default=None, foreign_key="users.id")
+    recorded_at: datetime = Field(default_factory=now)
+
+    permit: Optional[Permit] = Relationship(back_populates="emissions")
+    plant: Optional[Plant] = Relationship()
+    unit: Optional[Unit] = Relationship()
+    equipment: Optional[Equipment] = Relationship()
+    recorder: Optional[User] = Relationship()

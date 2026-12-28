@@ -8,7 +8,7 @@ from app.auth import LoginRequired, NotAllowed, PendingApproval, can_view
 from app.config import HTTPS_ONLY, SECRET_KEY, SESSION_HOURS
 from app.db import get_session
 from app.models import Plant, User
-from app.routes import audit, auth, ml, people, permits
+from app.routes import audit, auth, emissions, ml, people, permits
 from app.security import CSRFError, add_security_headers, csrf_protect, log_event
 from app.templating import templates
 from app.timeutil import now
@@ -39,6 +39,7 @@ app.include_router(auth.router)
 app.include_router(audit.router)
 app.include_router(people.router)
 app.include_router(ml.router)          # before permits, so /permits/suggest is matched first
+app.include_router(emissions.router)
 app.include_router(permits.router)
 
 
