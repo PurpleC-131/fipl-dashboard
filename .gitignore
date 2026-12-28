@@ -8,3 +8,8 @@ data/train.csv
 models/*.joblib
 anchors.txt
 .env
+.env
+fipl.db
+anchors.txt
+.venv/
+__pycache__/
