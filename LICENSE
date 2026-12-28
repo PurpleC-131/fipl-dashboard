@@ -1,0 +1,33 @@
+FIPL Dashboard
+Copyright (c) 2026 Harris Hart (Jigsaw_Purple). All rights reserved.
+
+This software and its source code, documentation, designs and screenshots
+(the "Software") are the property of Harris Hart.
+
+PERMITTED
+You may view the source code, and download and run the Software on your own
+computer, solely to evaluate it.
+
+NOT PERMITTED WITHOUT PRIOR WRITTEN PERMISSION
+- Using the Software, or any part of it, in a live or production setting, or
+  for any commercial purpose
+- Copying, modifying, adapting or building other works from the Software
+- Distributing, publishing, sublicensing, selling, renting or hosting the
+  Software for others
+- Removing or changing this notice
+
+No licence or other right is granted except as stated above. Viewing the
+source code on a public website does not grant any further rights.
+
+THIRD-PARTY COMPONENTS
+The Software uses open-source components (for example FastAPI, SQLModel, HTMX
+and scikit-learn) that remain under their own licences.
+
+NO WARRANTY
+The Software is a prototype provided "as is", without warranty of any kind.
+It must not be relied on for real safety decisions, permit control or plant
+operation. The author is not liable for any claim, damage or loss arising
+from its use.
+
+PERMISSION REQUESTS
+harrishart404@gmail.com

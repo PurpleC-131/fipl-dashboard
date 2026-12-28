@@ -180,4 +180,8 @@ docs/screenshots/
 
 ---
 
+## Licence
+
+**All rights reserved.** You may view the code and run it on your own computer to evaluate it. Any other use (production, commercial, copying, modifying or redistributing) needs written permission. See [LICENSE](LICENSE). For permission, contact harrishart404@gmail.com.
+
 Prototype by **Jigsaw_Purple** (Harris Hart).
