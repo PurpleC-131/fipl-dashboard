@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Operate</p>
+    <h2>Live</h2>
+    <p class="muted">Every unit, every weakened safety barrier, right now. Refreshes every 15 seconds.
+      <span class="sim-tag">Readings simulated until connected to the plant historian</span></p>
+  </div>
+  <nav class="chips" aria-label="Plant">
+    <a class="chip{% if not plant %} is-on{% endif %}" href="/live"><span>All plants</span></a>
+    {% for pl in plants %}
+    <a class="chip{% if plant == pl.id|string %} is-on{% endif %}" href="/live?plant={{ pl.id }}"><span>{{ pl.name }}</span></a>
+    {% endfor %}
+  </nav>
+</section>
+<div id="live-body" hx-get="/live{% if plant %}?plant={{ plant }}{% endif %}" hx-trigger="every 15s" hx-swap="innerHTML">
+  {% include "live/_body.html" %}
+</div>
+{% endblock %}

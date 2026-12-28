@@ -35,6 +35,7 @@ class Unit(SQLModel, table=True):
     next_insp_type: str = ""                                     # CI, HGPI, MI
     next_insp_hours: Optional[int] = None
     next_insp_starts: Optional[int] = None
+    mode_since: Optional[datetime] = None                        # when the current mode began (Phase 6)
 
     plant: Optional[Plant] = Relationship(back_populates="units")
     permits: list["Permit"] = Relationship(back_populates="unit")
@@ -289,3 +290,47 @@ class EmissionEvent(SQLModel, table=True):
     unit: Optional[Unit] = Relationship()
     equipment: Optional[Equipment] = Relationship()
     recorder: Optional[User] = Relationship()
+
+
+class UnitEvent(SQLModel, table=True):
+    """Phase 6: every unit mode change (start, stop, trip). Drives the start and fired-hour counters."""
+    __tablename__ = "unit_event"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    unit_id: int = Field(foreign_key="unit.id", index=True)
+    at: datetime = Field(default_factory=now, index=True)
+    from_mode: str = ""
+    to_mode: str
+    user_id: Optional[int] = Field(default=None, foreign_key="users.id")
+    note: str = ""
+
+    unit: Optional[Unit] = Relationship()
+    user: Optional[User] = Relationship()
+
+
+class Override(SQLModel, table=True):
+    """Phase 6: a safety system that is bypassed, inhibited or overridden. A degraded barrier.
+
+    Flow: requested -> approved by a second person (active) -> removed. Past its expiry and still
+    in place, it shows red on the barrier board.
+    """
+    __tablename__ = "override"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    unit_id: Optional[int] = Field(default=None, foreign_key="unit.id", index=True)
+    plant_id: int = Field(foreign_key="plant.id", index=True)
+    permit_id: Optional[int] = Field(default=None, foreign_key="permit.id")
+    system: str                         # Trip bypass, Alarm inhibit, Fire and gas inhibit, ...
+    tag: str = ""                       # the instrument or loop, e.g. OM-GT3 TT-101
+    reason: str
+    requested_by: Optional[int] = Field(default=None, foreign_key="users.id")
+    requested_at: datetime = Field(default_factory=now)
+    approved_by: Optional[int] = Field(default=None, foreign_key="users.id")
+    approved_at: Optional[datetime] = None
+    expires_at: datetime
+    removed_by: Optional[int] = Field(default=None, foreign_key="users.id")
+    removed_at: Optional[datetime] = None
+
+    unit: Optional[Unit] = Relationship()
+    plant: Optional[Plant] = Relationship()
+    permit: Optional[Permit] = Relationship()
+    requester: Optional[User] = Relationship(sa_relationship_kwargs={"foreign_keys": "Override.requested_by"})
+    approver: Optional[User] = Relationship(sa_relationship_kwargs={"foreign_keys": "Override.approved_by"})

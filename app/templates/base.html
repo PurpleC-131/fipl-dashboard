@@ -28,6 +28,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
           Fleet
         </a>
+        <a href="/live" class="{{ 'active' if path.startswith('/live') else '' }}" {% if path.startswith('/live') %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          Live
+        </a>
         <a href="/permits" class="{{ 'active' if path.startswith('/permits') else '' }}" {% if path.startswith('/permits') %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg>
           Permits
@@ -79,7 +83,7 @@
 
     <div class="main-col">
       <header class="topbar">
-        <div class="crumbs">FIPL / <strong>{{ 'Permits' if path.startswith('/permits') else ('People' if path.startswith('/people') else ('Model' if path.startswith('/model') else ('Audit' if path.startswith('/audit') else ('Emissions' if path.startswith('/emissions') else 'Fleet')))) }}</strong></div>
+        <div class="crumbs">FIPL / <strong>{{ 'Permits' if path.startswith('/permits') else ('People' if path.startswith('/people') else ('Model' if path.startswith('/model') else ('Audit' if path.startswith('/audit') else ('Emissions' if path.startswith('/emissions') else ('Live' if path.startswith('/live') else 'Fleet'))))) }}</strong></div>
         <div class="live" aria-label="Live clock">
           <span class="pulse" aria-hidden="true"></span>
           <span hx-get="/clock" hx-trigger="load, every 1s">--:--:--</span>

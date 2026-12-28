@@ -53,5 +53,6 @@
 </div>
 
 <div id="drawer"></div>
+{% if open_id %}<div hx-get="/permits/{{ open_id }}" hx-target="#drawer" hx-trigger="load"></div>{% endif %}
 
 {% endblock %}

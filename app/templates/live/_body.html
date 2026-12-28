@@ -1,0 +1,64 @@
+<section class="kpis">
+  <div class="kpi"><span class="kpi-label">Generating now</span>
+    <span class="kpi-value">{{ '%.0f'|format(total_mw) }}<small>/ {{ installed }} MW</small></span></div>
+  <div class="kpi"><span class="kpi-label">Units running</span>
+    <span class="kpi-value">{{ rows|sum(attribute='running') }}<small>/ {{ rows|map(attribute='cards')|map('length')|sum }}</small></span></div>
+  <div class="kpi{% if red %} kpi-alert{% endif %}"><span class="kpi-label">Red barriers</span><span class="kpi-value">{{ red }}</span></div>
+  <div class="kpi"><span class="kpi-label">Amber barriers</span><span class="kpi-value">{{ amber }}</span></div>
+  <div class="kpi"><span class="kpi-label">Ambient</span><span class="kpi-value">{{ '%.1f'|format(ambient) }}<small>°C</small></span></div>
+</section>
+
+<section class="panel barrier-board" aria-label="Barrier board">
+  <div class="row-between">
+    <h3>Barrier board</h3>
+    <span class="muted small">Updated {{ now.strftime('%H:%M:%S') }}</span>
+  </div>
+  {% if items %}
+  <ul class="barriers">
+    {% for i in items %}
+    <li class="bi bi-{{ i.level }}">
+      <span class="bi-dot" aria-hidden="true"></span>
+      <a class="mono bi-unit" href="/live/unit/{{ i.unit_key }}">{{ i.unit_key }}</a>
+      <span class="bi-cat">{{ i.category }}</span>
+      <span class="bi-text">{{ i.text }}</span>
+      <span class="bi-when mono small">{% if i.since %}{{ i.since|dt }}{% endif %}</span>
+      {% if i.permit_id %}<a class="small" href="/permits?open={{ i.permit_id }}">permit</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No weakened barriers. Every protection is in place.</p>
+  {% endif %}
+</section>
+
+{% for r in rows %}
+<section class="plant-row">
+  <div class="row-between">
+    <h3>{{ r.plant.name }} <span class="muted small">{{ r.plant.technology }}</span></h3>
+    <span class="mono small">{{ '%.1f'|format(r.mw) }} / {{ r.plant.installed_mw }} MW · {{ r.running }}/{{ r.cards|length }} running</span>
+  </div>
+  <div class="unit-grid">
+    {% for c in r.cards %}
+    {% set u = c.u %}
+    <a class="unit-card health-{{ c.health }}" href="/live/unit/{{ u.key }}">
+      <div class="row-between">
+        <strong class="mono">{{ u.key }}</strong>
+        <span class="mode mode-{{ u.mode|lower|replace(' ', '-') }}">{{ u.mode }}</span>
+      </div>
+      <div class="mw"><span class="mono">{{ '%.1f'|format(c.snap.MW) }}</span><small> / {{ u.rated_mw }} MW</small></div>
+      <div class="meter" aria-hidden="true"><span style="width: {{ [c.snap.MW / u.rated_mw * 100, 100]|min|round(1) }}%"></span></div>
+      <dl class="readings">
+        <div class="lv-{{ c.levels.EXH_T_AVG }}"><dt>Exhaust</dt><dd class="mono">{{ '%.0f'|format(c.snap.EXH_T_AVG) }} °C</dd></div>
+        <div class="lv-{{ c.levels.EXH_SPREAD }}"><dt>Spread</dt><dd class="mono">{{ '%.1f'|format(c.snap.EXH_SPREAD) }} °C</dd></div>
+        <div class="lv-{{ c.levels.VIB_BRG1 }}"><dt>Vibration</dt><dd class="mono">{{ '%.2f'|format(c.snap.VIB_BRG1) }} mm/s</dd></div>
+        <div class="lv-{{ c.levels.FG_P if u.mode != 'Outage' else 'ok' }}"><dt>Fuel gas</dt><dd class="mono">{{ '%.1f'|format(c.snap.FG_P) }} barg</dd></div>
+      </dl>
+      <div class="row-between small muted">
+        <span>{{ '{:,.0f}'.format(c.fired) }} h · {{ u.starts }} starts</span>
+        {% if c.n_items %}<span class="badge-{{ c.health }}">{{ c.n_items }} barrier{{ 's' if c.n_items > 1 }}</span>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}

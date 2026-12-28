@@ -83,11 +83,12 @@ def changed(response):
 # ---------- register ----------
 
 @router.get("")
-def permit_list(request: Request, plant: str = "", status: str = "", q: str = "",
+def permit_list(request: Request, plant: str = "", status: str = "", q: str = "", open: str = "",
                 user: User = Depends(can_view), session: Session = Depends(get_session)):
     ctx = {"permits": filter_permits(session, plant, status, q), "plant": plant, "status": status, "q": q}
     if is_htmx_swap(request):
         return templates.TemplateResponse(request, "permits/_rows.html", ctx)
+    ctx.update(open_id=int(open) if open.isdigit() else None)     # /permits?open=12 opens that drawer
     ctx.update(title="Permits | FIPL Dashboard", plants=all_plants(session),
                statuses=STATUSES, stats=permit_stats(session))
     return templates.TemplateResponse(request, "permits/index.html", ctx)
@@ -299,8 +300,8 @@ def set_unit_mode(permit_id: int, request: Request, mode: str = Form(""),
     if permit.unit is None or mode not in UNIT_MODES:
         return detail_drawer(request, session, permit, user, ("bad", "Choose a unit mode."))
     old = permit.unit.mode
-    permit.unit.mode = mode
-    session.add(permit.unit)
+    from app.services.units import set_mode
+    set_mode(session, permit.unit, mode, user, f"Set from permit {permit.code}")   # counts starts and fired hours
     append_event(session, permit.id, user.id, permit.status, "unit mode", f"{permit.unit.key}: {old} to {mode}")
     session.commit()
     return changed(detail_drawer(request, session, permit, user))
